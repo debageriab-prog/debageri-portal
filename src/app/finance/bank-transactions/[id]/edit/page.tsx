@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslator } from "@/lib/localization/server";
 import { bankPageContext, bankTransactionById } from "../../data";
+import { can } from "@/domain/access/permissions";
 import { BankTransactionForm } from "../../BankTransactionForm";
+import { BankEditActions } from "../../BankEditActions";
 
 export default async function EditBankTransactionPage({
   params,
@@ -25,6 +27,14 @@ export default async function EditBankTransactionPage({
           <p className="muted page-description">{t("bankEditDescription")}</p>
         </div>
       </div>
+      <BankEditActions
+        bankTransactionId={bank.id}
+        status={bank.status}
+        linkedCount={bank.linkedTransactionIds.length}
+        canLink={
+          can(actor, "finance.bank.edit") && can(actor, "finance.ledger.view")
+        }
+      />
       <section className="card">
         <BankTransactionForm bank={bank} />
       </section>

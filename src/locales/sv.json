@@ -2597,5 +2597,7 @@
   "bankAskAddExpense": "Lägga till kostnaderna för den här betalningen?",
   "bankAskAddRecordsHelp": "Banktransaktionen är sparad. På nästa sida kan du lägga till en eller flera poster, eller koppla befintliga.",
   "bankAddIncomeYes": "Ja, lägg till intäkt",
-  "bankAddExpenseYes": "Ja, lägg till kostnader"
+  "bankAddExpenseYes": "Ja, lägg till kostnader",
+  "bankSkippedNotice": "Den här banktransaktionen är hoppad över. Återställ den för att koppla intäkter och kostnader.",
+  "bankSkipTip": "Hoppa över rörelser som inte behöver någon intäkt eller kostnad, till exempel överföringar till ett sparkonto. Överhoppade rader kan återställas."
 }

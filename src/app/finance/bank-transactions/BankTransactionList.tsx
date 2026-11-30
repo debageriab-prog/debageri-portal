@@ -18,7 +18,7 @@ import {
   DetailTag,
   type DetailTone,
 } from "@/components/ui/DetailView";
-import { formatSek } from "@/domain/finance/calculations";
+import { abbreviateText, formatSek } from "@/domain/finance/calculations";
 import { bankTransactionText } from "@/domain/finance/bank-csv";
 import { appCheckFetch } from "@/lib/firebase/client";
 import type { MessageKey } from "@/lib/localization/messages";
@@ -238,6 +238,7 @@ export function BankTransactionList({
                 <th>{t("amount")}</th>
                 <th>{t("bankLinkedTotal")}</th>
                 <th>{t("bankDifference")}</th>
+                <th>{t("attachments")}</th>
                 <th>{t("status")}</th>
                 <th>{t("actions")}</th>
               </tr>
@@ -249,22 +250,11 @@ export function BankTransactionList({
                   <tr key={row.id}>
                     <td>{row.date}</td>
                     <td title={text}>
-                      {text || "—"}
+                      {/* Long bank texts are shortened like the income and expense list; hover shows all. */}
+                      {abbreviateText(text) || "—"}
                       {row.reference && (
                         <div className="muted bank-reference">
                           {row.reference}
-                        </div>
-                      )}
-                      {row.attachments.length > 0 && (
-                        <div className="table-attachment-clips">
-                          {row.attachments.map((attachment) => (
-                            <AttachmentClip
-                              key={attachment.id}
-                              entityType="bankTransaction"
-                              entityId={row.id}
-                              attachment={attachment}
-                            />
-                          ))}
                         </div>
                       )}
                     </td>
@@ -282,6 +272,22 @@ export function BankTransactionList({
                         : "—"}
                     </td>
                     <td>
+                      {row.attachments.length ? (
+                        <div className="table-attachment-clips">
+                          {row.attachments.map((attachment) => (
+                            <AttachmentClip
+                              key={attachment.id}
+                              entityType="bankTransaction"
+                              entityId={row.id}
+                              attachment={attachment}
+                            />
+                          ))}
+                        </div>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                    <td>
                       <BankStatusTag status={row.matchStatus} />
                     </td>
                     <td>
@@ -295,16 +301,6 @@ export function BankTransactionList({
                         >
                           i
                         </button>
-                        {canLink && row.status === "active" && (
-                          <Link
-                            className="table-action icon-action"
-                            aria-label={t("bankLinkRecords")}
-                            title={t("bankLinkRecords")}
-                            href={`/finance/bank-transactions/${encodeURIComponent(row.id)}/links`}
-                          >
-                            <ActionIcon type="link" />
-                          </Link>
-                        )}
                         {canEdit && (
                           <Link
                             className="table-action icon-action"
@@ -314,44 +310,6 @@ export function BankTransactionList({
                           >
                             <ActionIcon type="edit" />
                           </Link>
-                        )}
-                        {canEdit &&
-                          row.status === "active" &&
-                          row.linked.length === 0 && (
-                            <button
-                              className="table-action icon-action"
-                              type="button"
-                              aria-label={t("bankSkip")}
-                              title={t("bankSkip")}
-                              disabled={busy}
-                              onClick={() =>
-                                void post({
-                                  action: "setBankTransactionIgnored",
-                                  bankTransactionId: row.id,
-                                  ignored: true,
-                                })
-                              }
-                            >
-                              <ActionIcon type="skip" />
-                            </button>
-                          )}
-                        {canEdit && row.status === "ignored" && (
-                          <button
-                            className="table-action icon-action"
-                            type="button"
-                            aria-label={t("bankRestore")}
-                            title={t("bankRestore")}
-                            disabled={busy}
-                            onClick={() =>
-                              void post({
-                                action: "setBankTransactionIgnored",
-                                bankTransactionId: row.id,
-                                ignored: false,
-                              })
-                            }
-                          >
-                            <ActionIcon type="reverse" />
-                          </button>
                         )}
                         {canDelete && (
                           <button

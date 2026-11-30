@@ -2143,13 +2143,15 @@ th.actions-heading {
   gap: 6px;
   white-space: nowrap;
 }
+/* Many columns: a little less padding keeps the row actions in view. */
+.bank-table th,
+.bank-table td {
+  padding: 12px 9px;
+}
 .bank-table td:first-child,
 .bank-ledger-table td:first-child,
 .bank-import-table td:nth-child(2) {
   white-space: nowrap;
-}
-.bank-table:not(.bank-import-table) td:nth-child(2) {
-  min-width: 260px;
 }
 .bank-import-table td:nth-child(3) {
   min-width: 220px;
@@ -2174,6 +2176,16 @@ th.actions-heading {
 }
 .bank-import-table tbody tr:nth-child(even) td {
   background: #f8f6f4;
+}
+.bank-edit-actions {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.bank-edit-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .bank-import-actions {
   margin-top: 22px;

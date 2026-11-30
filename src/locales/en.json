@@ -2597,5 +2597,7 @@
   "bankAskAddExpense": "Add the expenses for this payment?",
   "bankAskAddRecordsHelp": "The bank transaction is saved. On the next page you can add one or more records, or link ones that already exist.",
   "bankAddIncomeYes": "Yes, add income",
-  "bankAddExpenseYes": "Yes, add expenses"
+  "bankAddExpenseYes": "Yes, add expenses",
+  "bankSkippedNotice": "This bank transaction is skipped. Restore it to link income and expenses.",
+  "bankSkipTip": "Skip movements that need no income or expense, such as transfers to a savings account. Skipped rows can be restored."
 }
