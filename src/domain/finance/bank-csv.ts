@@ -36,8 +36,12 @@ export class BankCsvFormatError extends Error {
   }
 }
 
-/** Column names the bank uses (Nordea in Swedish and English), lower case. */
-const COLUMNS = {
+/** Banks whose CSV export can be read; each bank lays its file out its own way. */
+export const BANK_FORMATS = ["nordea"] as const;
+export type BankFormat = (typeof BANK_FORMATS)[number];
+
+/** Column names Nordea uses, in Swedish and English, lower case. */
+const NORDEA_COLUMNS = {
   date: ["datum", "bokföringsdag", "booking date", "date"],
   amount: ["belopp", "amount"],
   sender: ["avsändare", "sender"],
@@ -50,16 +54,19 @@ const COLUMNS = {
   currency: ["valuta", "currency"],
 } as const;
 
-type Column = keyof typeof COLUMNS;
+type Column = keyof typeof NORDEA_COLUMNS;
+type Columns = Record<Column, readonly string[]>;
 
-function column(row: CsvRow, name: Column) {
-  for (const header of COLUMNS[name])
+const BANK_COLUMNS: Record<BankFormat, Columns> = { nordea: NORDEA_COLUMNS };
+
+function column(columns: Columns, row: CsvRow, name: Column) {
+  for (const header of columns[name])
     if (header in row) return (row[header] ?? "").trim();
   return "";
 }
 
-function hasColumn(row: CsvRow, name: Column) {
-  return COLUMNS[name].some((header) => header in row);
+function hasColumn(columns: Columns, row: CsvRow, name: Column) {
+  return columns[name].some((header) => header in row);
 }
 
 /** `2026/11/30` or `2026-11-30` as an ISO date, or null when not a real day. */
@@ -134,7 +141,12 @@ export function bankImportKey(
 }
 
 /** Reads a bank CSV export; throws `BankCsvFormatError` for a wrong file. */
-export function parseBankCsv(source: string): BankCsvResult {
+export function parseBankCsv(
+  source: string,
+  bank: BankFormat = "nordea",
+): BankCsvResult {
+  const columns = BANK_COLUMNS[bank];
+  const value = (row: CsvRow, name: Column) => column(columns, row, name);
   const header = source.replace(/^﻿/, "").split(/\r?\n/, 1)[0] ?? "";
   const delimiter =
     header.split(";").length > header.split(",").length ? ";" : ",";
@@ -146,7 +158,10 @@ export function parseBankCsv(source: string): BankCsvResult {
   }
   const first = records[0];
   if (!first) throw new BankCsvFormatError("bankImportEmpty");
-  if (!hasColumn(first, "date") || !hasColumn(first, "amount"))
+  if (
+    !hasColumn(columns, first, "date") ||
+    !hasColumn(columns, first, "amount")
+  )
     throw new BankCsvFormatError("bankImportHeaders");
 
   const rows: BankCsvRow[] = [];
@@ -154,29 +169,29 @@ export function parseBankCsv(source: string): BankCsvResult {
   const seen = new Map<string, number>();
   records.forEach((record, index) => {
     const row = index + 1;
-    const date = parseBankDate(column(record, "date"));
+    const date = parseBankDate(value(record, "date"));
     if (!date) return errors.push({ row, message: "bankImportRowDate" });
-    const amountMinor = parseBankAmount(column(record, "amount"));
+    const amountMinor = parseBankAmount(value(record, "amount"));
     if (amountMinor === null || amountMinor === 0)
       return errors.push({ row, message: "bankImportRowAmount" });
-    const currency = column(record, "currency").toUpperCase();
+    const currency = value(record, "currency").toUpperCase();
     if (currency && currency !== "SEK")
       return errors.push({ row, message: "bankImportRowCurrency" });
-    const balanceText = column(record, "balance");
+    const balanceText = value(record, "balance");
     const balanceAfterMinor = balanceText ? parseBankAmount(balanceText) : null;
     if (balanceText && balanceAfterMinor === null)
       return errors.push({ row, message: "bankImportRowBalance" });
     const content = {
       date,
       amountMinor,
-      counterparty: column(record, "name"),
+      counterparty: value(record, "name"),
       reference:
         amountMinor < 0
-          ? column(record, "recipient") || column(record, "sender")
-          : column(record, "sender") || column(record, "recipient"),
-      details: column(record, "details"),
-      message: column(record, "message"),
-      bankNote: column(record, "note"),
+          ? value(record, "recipient") || value(record, "sender")
+          : value(record, "sender") || value(record, "recipient"),
+      details: value(record, "details"),
+      message: value(record, "message"),
+      bankNote: value(record, "note"),
       balanceAfterMinor,
     };
     const base = bankImportKey(content, 0);

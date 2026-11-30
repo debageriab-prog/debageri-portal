@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  BANK_FORMATS,
   BankCsvFormatError,
   bankMatchStatus,
   bankTransactionText,
@@ -87,6 +88,11 @@ describe("parseBankCsv", () => {
     expect(later.slice(1).map((row) => row.importKey)).toEqual(
       first.map((row) => row.importKey),
     );
+  });
+
+  it("reads the file in the layout of the chosen bank", () => {
+    expect(BANK_FORMATS).toContain("nordea");
+    expect(parseBankCsv(nordeaExport, "nordea").rows).toHaveLength(5);
   });
 
   it("refuses files that are not bank exports", () => {

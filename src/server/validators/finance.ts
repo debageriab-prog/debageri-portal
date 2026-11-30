@@ -10,6 +10,7 @@ import {
   updateSalarySlipSchema,
 } from "@/server/validators/salary";
 import { MAX_ROUNDING_MINOR } from "@/domain/finance/calculations";
+import { BANK_FORMATS } from "@/domain/finance/bank-csv";
 import {
   COMPENSATION_END_CONFIRMATION,
   COMPENSATION_MODELS,
@@ -387,6 +388,8 @@ export const setBankTransactionLinksSchema = z.object({
 
 export const bankImportSchema = z.object({
   csv: z.string().min(1).max(2_000_000),
+  /** Which bank made the file; each bank lays out its CSV differently. */
+  bank: z.enum(BANK_FORMATS).default("nordea"),
   commit: z.boolean(),
   /** Per row import key: import it, or remember it as skipped. */
   decisions: z

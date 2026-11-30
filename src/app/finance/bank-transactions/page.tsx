@@ -2,6 +2,7 @@ import Link from "next/link";
 import { can } from "@/domain/access/permissions";
 import { getTranslator } from "@/lib/localization/server";
 import {
+  bankAttachmentsOf,
   bankPageContext,
   bankRowOf,
   bankTransactionsOf,
@@ -12,9 +13,10 @@ import { BankTransactionList } from "./BankTransactionList";
 export default async function BankTransactionsPage() {
   const { actor, db, reach } = await bankPageContext("finance.bank.view");
   const t = await getTranslator();
-  const [banks, ledger] = await Promise.all([
+  const [banks, ledger, attachments] = await Promise.all([
     bankTransactionsOf(db, actor),
     ledgerOptions(db, actor, reach),
+    bankAttachmentsOf(db, actor),
   ]);
   const ledgerById = new Map(ledger.map((record) => [record.id, record]));
   const canLink =
@@ -46,7 +48,7 @@ export default async function BankTransactionsPage() {
         </div>
       </div>
       <BankTransactionList
-        rows={banks.map((bank) => bankRowOf(bank, ledgerById))}
+        rows={banks.map((bank) => bankRowOf(bank, ledgerById, attachments))}
         canEdit={can(actor, "finance.bank.edit")}
         canDelete={can(actor, "finance.bank.delete")}
         canLink={canLink}

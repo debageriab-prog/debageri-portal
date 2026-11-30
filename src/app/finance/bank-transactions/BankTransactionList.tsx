@@ -23,6 +23,7 @@ import { bankTransactionText } from "@/domain/finance/bank-csv";
 import { appCheckFetch } from "@/lib/firebase/client";
 import type { MessageKey } from "@/lib/localization/messages";
 import type { BankRow } from "./data";
+import { AttachmentClip, AttachmentDownloads } from "../FinanceAttachments";
 import { LedgerRecordTable } from "./LedgerRecordTable";
 
 type StatusFilter = "open" | "all" | BankRow["matchStatus"];
@@ -254,6 +255,18 @@ export function BankTransactionList({
                           {row.reference}
                         </div>
                       )}
+                      {row.attachments.length > 0 && (
+                        <div className="table-attachment-clips">
+                          {row.attachments.map((attachment) => (
+                            <AttachmentClip
+                              key={attachment.id}
+                              entityType="bankTransaction"
+                              entityId={row.id}
+                              attachment={attachment}
+                            />
+                          ))}
+                        </div>
+                      )}
                     </td>
                     <td>
                       <BankAmount amountMinor={row.amountMinor} />
@@ -460,6 +473,10 @@ export function BankTransactionList({
                 <p>{viewing.note}</p>
               </DetailSection>
             )}
+            <AttachmentDownloads
+              entityType="bankTransaction"
+              entityId={viewing.id}
+            />
             <footer className="modal-actions">
               <button
                 className="button secondary"

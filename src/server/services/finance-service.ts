@@ -106,9 +106,10 @@ async function transactionOwner(
 export async function financeRecordReached(
   db: Firestore,
   actor: PortalUser,
-  entityType: "transaction" | "invoice" | "vatSettlement",
+  entityType: "transaction" | "invoice" | "vatSettlement" | "bankTransaction",
   data: FirebaseFirestore.DocumentData,
 ) {
+  // VAT settlements and bank transactions belong to the company.
   const owner =
     entityType === "transaction"
       ? await transactionOwner((reference) => reference.get(), db, data)

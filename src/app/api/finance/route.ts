@@ -446,7 +446,7 @@ export async function POST(request: Request) {
         id = parsed.data.bankTransactionId;
         break;
       case "deleteBankTransaction":
-        await deleteBankTransaction(db, actor, parsed.data);
+        await deleteBankTransaction(db, storage, actor, parsed.data);
         break;
       case "setBankTransactionIgnored":
         await setBankTransactionIgnored(db, actor, parsed.data);

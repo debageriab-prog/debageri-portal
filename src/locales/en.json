@@ -2586,5 +2586,16 @@
   "permission_finance_bank_add": "Add bank transactions",
   "permission_finance_bank_edit": "Edit, skip and link bank transactions",
   "permission_finance_bank_delete": "Delete bank transactions",
-  "permission_finance_bank_import": "Import bank files"
+  "permission_finance_bank_import": "Import bank files",
+  "bankImportBank": "Bank",
+  "bankFormat_nordea": "Nordea",
+  "bankImportRead": "Read file",
+  "bankImportCancel": "Cancel import",
+  "bankImportAddFiles": "Add attachments",
+  "bankImportAttachmentsFailed": "Attachments could not be added to {count} rows; add them from Edit.",
+  "bankAskAddIncome": "Add the income for this payment?",
+  "bankAskAddExpense": "Add the expenses for this payment?",
+  "bankAskAddRecordsHelp": "The bank transaction is saved. On the next page you can add one or more records, or link ones that already exist.",
+  "bankAddIncomeYes": "Yes, add income",
+  "bankAddExpenseYes": "Yes, add expenses"
 }

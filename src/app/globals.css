@@ -1362,7 +1362,8 @@ th {
 }
 
 .document-icon-action svg,
-.receipt-expense-action svg {
+.receipt-expense-action svg,
+.bank-row-add svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -2147,9 +2148,11 @@ th.actions-heading {
 .bank-import-table td:nth-child(2) {
   white-space: nowrap;
 }
-.bank-table td:nth-child(2),
-.bank-import-table td:nth-child(3) {
+.bank-table:not(.bank-import-table) td:nth-child(2) {
   min-width: 260px;
+}
+.bank-import-table td:nth-child(3) {
+  min-width: 220px;
 }
 .bank-reference {
   font-size: 12px;
@@ -2157,6 +2160,41 @@ th.actions-heading {
 .bank-import-skipped td,
 .bank-ledger-reversed td {
   color: var(--muted);
+}
+/* Long bank files are easier to follow with a shaded header and banded rows. */
+.bank-import-table thead th {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+.bank-import-table thead th:first-child {
+  border-top-left-radius: 10px;
+}
+.bank-import-table thead th:last-child {
+  border-top-right-radius: 10px;
+}
+.bank-import-table tbody tr:nth-child(even) td {
+  background: #f8f6f4;
+}
+.bank-import-actions {
+  margin-top: 22px;
+}
+.bank-row-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.bank-row-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 110px;
+  font-size: 12px;
+}
+.bank-row-file > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .bank-link-summary {
   display: grid;

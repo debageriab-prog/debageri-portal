@@ -9,6 +9,10 @@ import { formatSek, parseSek } from "@/domain/finance/calculations";
 import type { BankTransaction } from "@/domain/types";
 import { appCheckFetch } from "@/lib/firebase/client";
 import type { MessageKey } from "@/lib/localization/messages";
+import {
+  FinanceAttachments,
+  saveFinanceAttachmentChanges,
+} from "../FinanceAttachments";
 
 export function BankTransactionForm({
   bank,
@@ -29,8 +33,18 @@ export function BankTransactionForm({
   const [amount, setAmount] = useState(
     bank ? (Math.abs(bank.amountMinor) / 100).toFixed(2) : "",
   );
+  const [files, setFiles] = useState<File[]>([]);
+  const [removedAttachmentIds, setRemovedAttachmentIds] = useState<string[]>(
+    [],
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /** A bank transaction just added: asks whether to add what it paid. */
+  const [created, setCreated] = useState<{
+    id: string;
+    direction: "income" | "expense";
+    attachmentError: string;
+  } | null>(null);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -65,6 +79,7 @@ export function BankTransactionForm({
       });
       const result = (await response.json().catch(() => ({}))) as {
         error?: string;
+        id?: string;
       };
       if (!response.ok) {
         setError(
@@ -72,6 +87,31 @@ export function BankTransactionForm({
             `financeError_${result.error ?? "financeOperationFailed"}` as MessageKey,
           ),
         );
+        return;
+      }
+      const id = bank?.id ?? result.id ?? "";
+      const upload =
+        files.length || removedAttachmentIds.length
+          ? await saveFinanceAttachmentChanges(
+              "bankTransaction",
+              id,
+              files,
+              removedAttachmentIds,
+            )
+          : { ok: true as const, error: undefined };
+      const attachmentError = upload.ok
+        ? ""
+        : t(
+            `financeError_${upload.error ?? "attachmentUploadFailed"}` as MessageKey,
+          );
+      if (!bank) {
+        // The bank transaction is saved; the files are kept apart from it.
+        setFiles([]);
+        setCreated({ id, direction, attachmentError });
+        return;
+      }
+      if (attachmentError) {
+        setError(attachmentError);
         return;
       }
       router.push("/finance/bank-transactions");
@@ -171,16 +211,79 @@ export function BankTransactionForm({
           maxLength={1_000}
         />
       </label>
+      <FinanceAttachments
+        entityType="bankTransaction"
+        entityId={bank?.id}
+        files={files}
+        onFilesChange={setFiles}
+        removedAttachmentIds={removedAttachmentIds}
+        onRemovedAttachmentIdsChange={setRemovedAttachmentIds}
+      />
       {error && (
         <p className="form-wide notice notice-error" role="alert">
           {error}
         </p>
       )}
       <div className="form-wide actions">
-        <button className="button" disabled={busy}>
+        <button className="button" disabled={busy || Boolean(created)}>
           {busy ? t("saving") : t("bankSave")}
         </button>
       </div>
+      {created && (
+        <div className="modal-backdrop" role="presentation">
+          <section
+            className="modal modal-small"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="bank-add-records-title"
+          >
+            <header className="modal-header">
+              <div>
+                <h2 id="bank-add-records-title">
+                  {t(
+                    created.direction === "income"
+                      ? "bankAskAddIncome"
+                      : "bankAskAddExpense",
+                  )}
+                </h2>
+              </div>
+            </header>
+            <p>{t("bankAskAddRecordsHelp")}</p>
+            {created.attachmentError && (
+              <p className="notice notice-error" role="alert">
+                {created.attachmentError}
+              </p>
+            )}
+            <footer className="modal-actions">
+              <button
+                className="button secondary"
+                type="button"
+                onClick={() => {
+                  router.push("/finance/bank-transactions");
+                  router.refresh();
+                }}
+              >
+                {t("notNow")}
+              </button>
+              <button
+                className="button"
+                type="button"
+                onClick={() =>
+                  router.push(
+                    `/finance/bank-transactions/${encodeURIComponent(created.id)}/links`,
+                  )
+                }
+              >
+                {t(
+                  created.direction === "income"
+                    ? "bankAddIncomeYes"
+                    : "bankAddExpenseYes",
+                )}
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
     </form>
   );
 }

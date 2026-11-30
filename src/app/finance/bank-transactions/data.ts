@@ -34,8 +34,11 @@ export type LedgerOption = {
   reached: boolean;
 };
 
+export type BankAttachment = { id: string; name: string; contentType: string };
+
 export type BankRow = BankTransaction & {
   linked: LedgerOption[];
+  attachments: BankAttachment[];
   linkedMinor: number;
   differenceMinor: number;
   matchStatus: BankMatchStatus | "skipped";
@@ -141,10 +144,32 @@ export async function bankTransactionsOf(db: Firestore, actor: PortalUser) {
     );
 }
 
+/** The files of each bank transaction, by bank transaction id. */
+export async function bankAttachmentsOf(db: Firestore, actor: PortalUser) {
+  const snapshot = await db
+    .collection("financeAttachments")
+    .where("organizationId", "==", actor.organizationId)
+    .where("entityType", "==", "bankTransaction")
+    .get();
+  const byBank = new Map<string, BankAttachment[]>();
+  for (const document of snapshot.docs) {
+    const data = document.data();
+    const list = byBank.get(String(data.entityId)) ?? [];
+    list.push({
+      id: document.id,
+      name: String(data.name),
+      contentType: String(data.contentType),
+    });
+    byBank.set(String(data.entityId), list);
+  }
+  return byBank;
+}
+
 /** A bank transaction with its linked records and how far they explain it. */
 export function bankRowOf(
   bank: BankTransaction,
   ledger: ReadonlyMap<string, LedgerOption>,
+  attachments: ReadonlyMap<string, BankAttachment[]> = new Map(),
 ): BankRow {
   const linked = bank.linkedTransactionIds.flatMap((id) => {
     const record = ledger.get(id);
@@ -154,6 +179,7 @@ export function bankRowOf(
   return {
     ...bank,
     linked,
+    attachments: attachments.get(bank.id) ?? [],
     linkedMinor: match.linkedMinor,
     differenceMinor: match.differenceMinor,
     matchStatus: bank.status === "ignored" ? "skipped" : match.status,

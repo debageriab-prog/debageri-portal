@@ -2586,5 +2586,16 @@
   "permission_finance_bank_add": "Lägga till banktransaktioner",
   "permission_finance_bank_edit": "Redigera, hoppa över och koppla banktransaktioner",
   "permission_finance_bank_delete": "Ta bort banktransaktioner",
-  "permission_finance_bank_import": "Importera bankfiler"
+  "permission_finance_bank_import": "Importera bankfiler",
+  "bankImportBank": "Bank",
+  "bankFormat_nordea": "Nordea",
+  "bankImportRead": "Läs in fil",
+  "bankImportCancel": "Avbryt import",
+  "bankImportAddFiles": "Lägg till bilagor",
+  "bankImportAttachmentsFailed": "Bilagor kunde inte läggas till på {count} rader; lägg till dem under Redigera.",
+  "bankAskAddIncome": "Lägga till intäkten för den här betalningen?",
+  "bankAskAddExpense": "Lägga till kostnaderna för den här betalningen?",
+  "bankAskAddRecordsHelp": "Banktransaktionen är sparad. På nästa sida kan du lägga till en eller flera poster, eller koppla befintliga.",
+  "bankAddIncomeYes": "Ja, lägg till intäkt",
+  "bankAddExpenseYes": "Ja, lägg till kostnader"
 }

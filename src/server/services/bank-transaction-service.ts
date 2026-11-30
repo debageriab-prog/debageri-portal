@@ -1,6 +1,7 @@
 import "server-only";
 
 import { FieldValue, type Firestore } from "firebase-admin/firestore";
+import type { Storage } from "firebase-admin/storage";
 import type { PermissionKey } from "@/domain/access/permissions";
 import { reachesCompany } from "@/domain/access/groups";
 import { reachOf } from "@/server/auth/reach";
@@ -9,6 +10,7 @@ import {
   BankCsvFormatError,
   parseBankCsv,
   type BankCsvError,
+  type BankFormat,
   type BankCsvRow,
 } from "@/domain/finance/bank-csv";
 import {
@@ -186,6 +188,7 @@ export async function updateBankTransaction(
 /** Not part of the ledger, so it can go; its ledger records stay as they are. */
 export async function deleteBankTransaction(
   db: Firestore,
+  storage: Storage,
   actor: PortalUser,
   input: { bankTransactionId: string },
 ) {
@@ -196,11 +199,20 @@ export async function deleteBankTransaction(
     actor,
     input.bankTransactionId,
   );
+  // Its files go with it.
+  const attachments = await db
+    .collection("financeAttachments")
+    .where("organizationId", "==", actor.organizationId)
+    .where("entityType", "==", "bankTransaction")
+    .where("entityId", "==", reference.id)
+    .get();
   const batch = db.batch();
   batch.delete(reference);
+  for (const attachment of attachments.docs) batch.delete(attachment.ref);
   batch.create(
     db.collection("auditLogs").doc(),
     auditEntry(actor, "bankTransaction.deleted", reference.id, {
+      attachments: attachments.size,
       date: bank.date,
       amountMinor: bank.amountMinor,
       source: bank.source,
@@ -208,6 +220,14 @@ export async function deleteBankTransaction(
     }),
   );
   await batch.commit();
+  await Promise.allSettled(
+    attachments.docs.map((attachment) =>
+      storage
+        .bucket()
+        .file(String(attachment.data().storagePath))
+        .delete({ ignoreNotFound: true }),
+    ),
+  );
 }
 
 /** Skips a bank line (e.g. a transfer to savings) or takes it back. */
@@ -384,13 +404,14 @@ async function classifiedRows(
   db: Firestore,
   actor: PortalUser,
   csv: string,
+  bank: BankFormat,
 ): Promise<{
   rows: Array<BankImportPreviewRow & { existingId: string | null }>;
   errors: BankCsvError[];
 }> {
   let parsed: ReturnType<typeof parseBankCsv>;
   try {
-    parsed = parseBankCsv(csv);
+    parsed = parseBankCsv(csv, bank);
   } catch (error) {
     if (error instanceof BankCsvFormatError) throw new FinanceError(error.code);
     throw error;
@@ -432,9 +453,10 @@ export async function previewBankImport(
   db: Firestore,
   actor: PortalUser,
   csv: string,
+  bank: BankFormat,
 ) {
   await requireBankAccess(db, actor, "finance.bank.import");
-  const { rows, errors } = await classifiedRows(db, actor, csv);
+  const { rows, errors } = await classifiedRows(db, actor, csv, bank);
   return {
     rows: rows.map((row): BankImportPreviewRow => ({
       row: row.row,
@@ -461,14 +483,20 @@ export async function previewBankImport(
 export async function commitBankImport(
   db: Firestore,
   actor: PortalUser,
-  input: { csv: string; decisions: Record<string, "import" | "skip"> },
+  input: {
+    csv: string;
+    bank: BankFormat;
+    decisions: Record<string, "import" | "skip">;
+  },
 ) {
   await requireBankAccess(db, actor, "finance.bank.import");
-  const { rows } = await classifiedRows(db, actor, input.csv);
+  const { rows } = await classifiedRows(db, actor, input.csv, input.bank);
   const jobReference = db.collection("financeImportJobs").doc();
   const writes: Array<(batch: FirebaseFirestore.WriteBatch) => void> = [];
   let imported = 0;
   let skipped = 0;
+  /** The saved bank transaction of each imported row, for adding files. */
+  const ids: Record<string, string> = {};
   for (const row of rows) {
     const { existingId, state } = row;
     const decision = input.decisions[row.importKey];
@@ -476,6 +504,7 @@ export async function commitBankImport(
     if (state === "previouslySkipped") {
       if (decision !== "import") continue;
       imported += 1;
+      ids[row.importKey] = existingId!;
       writes.push((batch) =>
         batch.update(db.collection(COLLECTION).doc(existingId!), {
           status: "active",
@@ -487,8 +516,10 @@ export async function commitBankImport(
     }
     if (decision === "import") imported += 1;
     else skipped += 1;
+    const reference = db.collection(COLLECTION).doc();
+    if (decision === "import") ids[row.importKey] = reference.id;
     writes.push((batch) =>
-      batch.create(db.collection(COLLECTION).doc(), {
+      batch.create(reference, {
         organizationId: actor.organizationId,
         date: row.date,
         amountMinor: row.amountMinor,
@@ -514,6 +545,7 @@ export async function commitBankImport(
     batch.create(jobReference, {
       organizationId: actor.organizationId,
       kind: "bankTransactions",
+      bank: input.bank,
       rowCount: rows.length,
       importedCount: imported,
       skippedCount: skipped,
@@ -535,5 +567,5 @@ export async function commitBankImport(
     for (const write of writes.slice(start, start + 400)) write(batch);
     await batch.commit();
   }
-  return { imported, skipped };
+  return { imported, skipped, ids };
 }

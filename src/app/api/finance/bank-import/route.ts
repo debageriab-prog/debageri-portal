@@ -28,7 +28,12 @@ export async function POST(request: Request) {
     if (!parsed.data.commit)
       return NextResponse.json({
         ok: true,
-        ...(await previewBankImport(db, actor, parsed.data.csv)),
+        ...(await previewBankImport(
+          db,
+          actor,
+          parsed.data.csv,
+          parsed.data.bank,
+        )),
       });
     return NextResponse.json({
       ok: true,

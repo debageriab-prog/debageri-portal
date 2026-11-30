@@ -444,6 +444,11 @@ export const FINANCE_ENTITY_PERMISSIONS = {
     add: "finance.vat.add",
     edit: "finance.vat.edit",
   },
+  bankTransaction: {
+    view: "finance.bank.view",
+    add: "finance.bank.add",
+    edit: "finance.bank.edit",
+  },
 } as const satisfies Record<
   string,
   { view: PermissionKey; add: PermissionKey; edit: PermissionKey }
