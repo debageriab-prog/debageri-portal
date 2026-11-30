@@ -141,6 +141,10 @@ function financeItems(user: PortalUser, t: Translate): NavItem[] {
       { label: t("vatSettlements"), href: "/finance/vat-settlements" },
     ],
     [
+      "finance.bank.view",
+      { label: t("bankTransactions"), href: "/finance/bank-transactions" },
+    ],
+    [
       "finance.salary.view",
       { label: t("salaries"), href: "/finance/salaries" },
     ],

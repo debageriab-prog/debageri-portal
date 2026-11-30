@@ -1690,8 +1690,18 @@ export async function deleteFinancialTransaction(
   if (data.salarySlipId) throw new FinanceError("transactionSalaryLinked", 409);
   if (data.status === "reversal" || data.reversedByTransactionId)
     throw new FinanceError("transactionNotDeletable", 409);
+  // A deleted record no longer explains the bank movement it was linked to.
+  const banks = await db
+    .collection("bankTransactions")
+    .where("organizationId", "==", actor.organizationId)
+    .where("linkedTransactionIds", "array-contains", reference.id)
+    .get();
   const batch = db.batch();
   batch.delete(reference);
+  for (const bank of banks.docs)
+    batch.update(bank.ref, {
+      linkedTransactionIds: FieldValue.arrayRemove(reference.id),
+    });
   audit(
     db,
     batch,

@@ -198,6 +198,35 @@ export interface FinancialTransaction {
   importKey: string | null;
 }
 
+/**
+ * A real movement on the company's bank account, kept only to reconcile it
+ * with the ledger. It never counts toward the overview, balances or VAT.
+ */
+export interface BankTransaction {
+  id: string;
+  organizationId: string;
+  date: string;
+  /** Signed: money in is positive, money out negative. */
+  amountMinor: number;
+  currency: "SEK";
+  counterparty: string;
+  reference: string;
+  details: string;
+  message: string;
+  /** The bank's own notes column. */
+  bankNote: string;
+  balanceAfterMinor: number | null;
+  /** The portal user's note. */
+  note: string;
+  source: "manual" | "csv";
+  importKey: string | null;
+  importJobId: string | null;
+  /** Ignored rows are skipped bank lines, kept so re-imports skip them. */
+  status: "active" | "ignored";
+  /** Ledger records (financialTransactions) that explain this movement. */
+  linkedTransactionIds: string[];
+}
+
 export interface VatSettlement {
   id: string;
   organizationId: string;

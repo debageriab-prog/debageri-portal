@@ -161,6 +161,28 @@ describe("Firestore rules", () => {
       }),
     );
   });
+  it("keeps bank transactions server-only", async () => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "bankTransactions/b1"), {
+        organizationId: "debageri",
+        amountMinor: -10_000,
+        status: "active",
+        linkedTransactionIds: [],
+      });
+    });
+    const consultant = env.authenticatedContext("u1").firestore();
+    const manager = env.authenticatedContext("m1").firestore();
+    await assertFails(getDoc(doc(consultant, "bankTransactions/b1")));
+    await assertFails(getDoc(doc(manager, "bankTransactions/b1")));
+    await assertFails(
+      setDoc(doc(manager, "bankTransactions/b1"), {
+        organizationId: "debageri",
+        amountMinor: -10_000,
+        status: "active",
+        linkedTransactionIds: ["f1"],
+      }),
+    );
+  });
   it("keeps in-app notifications server-only, even for their owner", async () => {
     await env.withSecurityRulesDisabled(async (context) => {
       await setDoc(doc(context.firestore(), "notifications/n1"), {

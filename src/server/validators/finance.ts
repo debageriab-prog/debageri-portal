@@ -264,6 +264,8 @@ export const transactionSchema = z.object({
   /** Equipment whose purchase or sale this transaction books. */
   assetId: z.string().min(1).max(128).nullable().default(null),
   assetLink: z.enum(["purchase", "sale"]).nullable().default(null),
+  /** A bank transaction the new record is linked to once saved. */
+  bankTransactionId: z.string().min(1).max(128).nullable().default(null),
 });
 
 export const updateTransactionSchema = z.object({
@@ -340,6 +342,58 @@ export const reverseVatSettlementSchema = z.object({
   reason: z.string().trim().min(3).max(300),
 });
 
+const bankTransactionFields = {
+  date,
+  /** Signed: money in is positive, money out negative. */
+  amountMinor: z
+    .number()
+    .int()
+    .min(-10_000_000_000)
+    .max(10_000_000_000)
+    .refine((value) => value !== 0),
+  counterparty: z.string().trim().max(200).default(""),
+  reference: z.string().trim().max(120).default(""),
+  message: z.string().trim().max(300).default(""),
+  note: z.string().trim().max(1_000).default(""),
+};
+
+export const bankTransactionSchema = z.object({
+  action: z.literal("createBankTransaction"),
+  ...bankTransactionFields,
+});
+
+export const updateBankTransactionSchema = z.object({
+  action: z.literal("updateBankTransaction"),
+  bankTransactionId: z.string().min(1).max(128),
+  ...bankTransactionFields,
+});
+
+export const deleteBankTransactionSchema = z.object({
+  action: z.literal("deleteBankTransaction"),
+  bankTransactionId: z.string().min(1).max(128),
+});
+
+export const setBankTransactionIgnoredSchema = z.object({
+  action: z.literal("setBankTransactionIgnored"),
+  bankTransactionId: z.string().min(1).max(128),
+  ignored: z.boolean(),
+});
+
+export const setBankTransactionLinksSchema = z.object({
+  action: z.literal("setBankTransactionLinks"),
+  bankTransactionId: z.string().min(1).max(128),
+  transactionIds: z.array(z.string().min(1).max(128)).max(100),
+});
+
+export const bankImportSchema = z.object({
+  csv: z.string().min(1).max(2_000_000),
+  commit: z.boolean(),
+  /** Per row import key: import it, or remember it as skipped. */
+  decisions: z
+    .record(z.string().min(1).max(200), z.enum(["import", "skip"]))
+    .default({}),
+});
+
 export const financeActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("enableFinance") }),
   compensationSchema,
@@ -367,6 +421,11 @@ export const financeActionSchema = z.discriminatedUnion("action", [
   vatSettlementSchema,
   updateVatSettlementSchema,
   reverseVatSettlementSchema,
+  bankTransactionSchema,
+  updateBankTransactionSchema,
+  deleteBankTransactionSchema,
+  setBankTransactionIgnoredSchema,
+  setBankTransactionLinksSchema,
   generateSalaryRunSchema,
   updateSalarySlipSchema,
   setSalarySlipStatusSchema,

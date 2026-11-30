@@ -100,6 +100,10 @@ service cloud.firestore {
     match /financeImportJobs/{importId} {
       allow read, write: if false;
     }
+    // Bank movements for reconciliation: server-only.
+    match /bankTransactions/{bankTransactionId} {
+      allow read, write: if false;
+    }
     match /userGroups/{groupId} {
       allow read, write: if false;
     }

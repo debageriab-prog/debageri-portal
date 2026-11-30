@@ -129,6 +129,15 @@ export type ExpenseRequest = {
 };
 
 /** Equipment whose purchase (an expense) or sale (income) is booked. */
+/** A bank transaction the new record will explain, from its link page. */
+export type TransactionBankSource = {
+  id: string;
+  date: string;
+  /** Signed bank amount still unexplained: positive in, negative out. */
+  amountMinor: number;
+  text: string;
+};
+
 export type TransactionAsset = {
   id: string;
   link: "purchase" | "sale";
@@ -1847,6 +1856,7 @@ export function TransactionForm({
   request,
   asset,
   incomingEmail,
+  bankTransaction,
   accountingRecipients = [],
   aiEnabled = false,
   canCreateAssets = false,
@@ -1868,6 +1878,8 @@ export function TransactionForm({
   canCreateAssets?: boolean;
   /** A forwarded email whose AI reading and files fill the form. */
   incomingEmail?: IncomingEmailSource;
+  /** A bank transaction the new record is linked to once saved. */
+  bankTransaction?: TransactionBankSource;
   aiEnabled?: boolean;
   /** Accounting contacts to offer emailing the saved entry to. */
   accountingRecipients?: string[];
@@ -1882,13 +1894,17 @@ export function TransactionForm({
     : undefined;
   const [direction, setDirection] = useState<"" | "income" | "expense">(
     transaction?.direction ??
-      (receipt || request
-        ? "expense"
-        : asset
-          ? asset.link === "purchase"
-            ? "expense"
-            : "income"
-          : ""),
+      (bankTransaction
+        ? bankTransaction.amountMinor > 0
+          ? "income"
+          : "expense"
+        : receipt || request
+          ? "expense"
+          : asset
+            ? asset.link === "purchase"
+              ? "expense"
+              : "income"
+            : ""),
   );
   const [consultantId, setConsultantId] = useState(
     transaction
@@ -1947,7 +1963,9 @@ export function TransactionForm({
             ? (request.estimatedCostMinor / 100).toFixed(2)
             : asset?.amountMinor
               ? (asset.amountMinor / 100).toFixed(2)
-              : "",
+              : bankTransaction
+                ? (Math.abs(bankTransaction.amountMinor) / 100).toFixed(2)
+                : "",
   );
   const [vatAmount, setVatAmount] = useState(
     initialAmounts ? (initialAmounts.vatMinor / 100).toFixed(2) : "",
@@ -2018,7 +2036,12 @@ export function TransactionForm({
     transaction?.categoryId ?? request?.categoryId ?? "",
   );
   const [date, setDate] = useState(
-    transaction?.date ?? receipt?.date ?? asset?.date ?? defaultDate ?? today(),
+    transaction?.date ??
+      receipt?.date ??
+      asset?.date ??
+      bankTransaction?.date ??
+      defaultDate ??
+      today(),
   );
   const receiptText = receipt
     ? [receipt.name, receipt.description].filter(Boolean).join(" – ")
@@ -2039,7 +2062,12 @@ export function TransactionForm({
                   ? "assetPurchaseNote"
                   : "assetSaleNote",
               )}: ${asset.name}`.slice(0, 1_000)
-            : ""),
+            : bankTransaction
+              ? `${t("bankTransaction")}: ${bankTransaction.date} ${bankTransaction.text}`.slice(
+                  0,
+                  1_000,
+                )
+              : ""),
   );
   const [visibleDescription, setVisibleDescription] = useState(
     transaction?.visibleDescription ?? receiptText,
@@ -2354,6 +2382,9 @@ export function TransactionForm({
       ...(incomingEmail && !transaction
         ? { incomingEmailId: incomingEmail.id }
         : {}),
+      ...(bankTransaction && !transaction
+        ? { bankTransactionId: bankTransaction.id }
+        : {}),
     };
     post(payload, true);
   }
@@ -2400,10 +2431,26 @@ export function TransactionForm({
               ? t("assetBackToAsset")
               : incomingEmail
                 ? t("backToIncomingEmails")
-                : t("backToTransactions")
+                : bankTransaction
+                  ? t("bankBackToLinks")
+                  : t("backToTransactions")
       }
       notice={
-        incomingEmail ? (
+        bankTransaction ? (
+          <div className="notice notice-success receipt-expense-notice">
+            <strong>
+              {t("bankCreateNotice")
+                .replace("{date}", bankTransaction.date)
+                .replace("{text}", bankTransaction.text)}
+            </strong>
+            <span>
+              {t("bankCreateNoticeHelp").replace(
+                "{amount}",
+                formatSek(Math.abs(bankTransaction.amountMinor), locale),
+              )}
+            </span>
+          </div>
+        ) : incomingEmail ? (
           <IncomingEmailNotice
             email={incomingEmail}
             filesFailed={emailFilesFailed}

@@ -20,4 +20,10 @@ describe("finance CSV export", () => {
       },
     ]);
   });
+
+  it("reads semicolon-separated files when asked", () => {
+    expect(
+      parseFinanceCsv('Datum;Text\r\n2026/01/02;"a;b"', { delimiter: ";" }),
+    ).toEqual([{ datum: "2026/01/02", text: "a;b" }]);
+  });
 });
