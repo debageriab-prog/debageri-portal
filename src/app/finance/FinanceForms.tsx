@@ -136,6 +136,8 @@ export type TransactionBankSource = {
   /** Signed bank amount still unexplained: positive in, negative out. */
   amountMinor: number;
   text: string;
+  /** The bank transaction's files, copied onto the new record. */
+  files: Array<{ id: string; name: string; contentType: string }>;
 };
 
 export type TransactionAsset = {
@@ -2291,6 +2293,31 @@ export function TransactionForm({
       active = false;
     };
   }, [asset]);
+  useEffect(() => {
+    if (!bankTransaction?.files.length) return;
+    let active = true;
+    void Promise.all(
+      bankTransaction.files.map((file) =>
+        appCheckFetch(
+          `/api/finance/attachments/bankTransaction/${encodeURIComponent(bankTransaction.id)}/${encodeURIComponent(file.id)}`,
+        ).then(async (response) => {
+          if (!response.ok) throw new Error("bankFileUnavailable");
+          return new File([await response.blob()], file.name, {
+            type: file.contentType,
+          });
+        }),
+      ),
+    )
+      .then((files) => {
+        if (active) setAttachmentFiles(files);
+      })
+      .catch(() => {
+        if (active) setRequestFilesFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [bankTransaction]);
   const vatRateBps = Math.round(Number(vatPercent || 0) * 100);
   const roundingMinor = (() => {
     try {
@@ -2449,6 +2476,7 @@ export function TransactionForm({
                 formatSek(Math.abs(bankTransaction.amountMinor), locale),
               )}
             </span>
+            {requestFilesFailed && <span>{t("bankFilesMissing")}</span>}
           </div>
         ) : incomingEmail ? (
           <IncomingEmailNotice
@@ -2816,7 +2844,15 @@ export function TransactionForm({
         <AiNotices notice={aiNotice} currencyWarning={aiCurrencyWarning} />
         <div className="form-wide actions">
           <button className="button" disabled={busy || aiBusyKey !== null}>
-            {transaction ? t("saveChanges") : t("postTransaction")}
+            {transaction
+              ? t("saveChanges")
+              : bankTransaction
+                ? t(
+                    direction === "income"
+                      ? "bankCreateIncomeButton"
+                      : "bankCreateExpenseButton",
+                  )
+                : t("postTransaction")}
           </button>
         </div>
         {error && <p className="form-wide notice notice-error">{error}</p>}

@@ -2599,5 +2599,8 @@
   "bankAddIncomeYes": "Yes, add income",
   "bankAddExpenseYes": "Yes, add expenses",
   "bankSkippedNotice": "This bank transaction is skipped. Restore it to link income and expenses.",
-  "bankSkipTip": "Skip movements that need no income or expense, such as transfers to a savings account. Skipped rows can be restored."
+  "bankSkipTip": "Skip movements that need no income or expense, such as transfers to a savings account. Skipped rows can be restored.",
+  "bankFilesMissing": "The bank transaction's files could not be added. Open them from the bank transaction and attach them here.",
+  "bankCreateIncomeButton": "Create income",
+  "bankCreateExpenseButton": "Create expense"
 }

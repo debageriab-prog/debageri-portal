@@ -2163,18 +2163,18 @@ th.actions-heading {
 .bank-ledger-reversed td {
   color: var(--muted);
 }
-/* Long bank files are easier to follow with a shaded header and banded rows. */
-.bank-import-table thead th {
+/* Bank lists are long: a shaded header and banded rows make them easier to follow. */
+.bank-table thead th {
   background: var(--accent-soft);
   color: var(--accent-dark);
 }
-.bank-import-table thead th:first-child {
+.bank-table thead th:first-child {
   border-top-left-radius: 10px;
 }
-.bank-import-table thead th:last-child {
+.bank-table thead th:last-child {
   border-top-right-radius: 10px;
 }
-.bank-import-table tbody tr:nth-child(even) td {
+.bank-table tbody tr:nth-child(even) td {
   background: #f8f6f4;
 }
 .bank-edit-actions {

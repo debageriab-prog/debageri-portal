@@ -2599,5 +2599,8 @@
   "bankAddIncomeYes": "Ja, lägg till intäkt",
   "bankAddExpenseYes": "Ja, lägg till kostnader",
   "bankSkippedNotice": "Den här banktransaktionen är hoppad över. Återställ den för att koppla intäkter och kostnader.",
-  "bankSkipTip": "Hoppa över rörelser som inte behöver någon intäkt eller kostnad, till exempel överföringar till ett sparkonto. Överhoppade rader kan återställas."
+  "bankSkipTip": "Hoppa över rörelser som inte behöver någon intäkt eller kostnad, till exempel överföringar till ett sparkonto. Överhoppade rader kan återställas.",
+  "bankFilesMissing": "Banktransaktionens filer kunde inte läggas till. Öppna dem från banktransaktionen och bifoga dem här.",
+  "bankCreateIncomeButton": "Skapa intäkt",
+  "bankCreateExpenseButton": "Skapa kostnad"
 }

@@ -168,6 +168,18 @@ export default async function NewTransactionPage({
           ? differenceMinor
           : bank.amountMinor,
       text: bankTransactionText(bank),
+      files: (
+        await db
+          .collection("financeAttachments")
+          .where("organizationId", "==", actor.organizationId)
+          .where("entityType", "==", "bankTransaction")
+          .where("entityId", "==", bank.id)
+          .get()
+      ).docs.map((document) => ({
+        id: document.id,
+        name: String(document.data().name),
+        contentType: String(document.data().contentType),
+      })),
     };
   }
   const returnHref = bankTransaction
