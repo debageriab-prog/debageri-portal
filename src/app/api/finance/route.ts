@@ -32,6 +32,15 @@ import {
   voidInvoice,
 } from "@/server/services/finance-service";
 import {
+  createBankTransaction,
+  deleteBankTransaction,
+  linkableBankTransaction,
+  linkNewTransactionToBank,
+  setBankTransactionIgnored,
+  setBankTransactionLinks,
+  updateBankTransaction,
+} from "@/server/services/bank-transaction-service";
+import {
   approvedInvoiceHours,
   generateInvoicePdf,
   previewInvoicePdf,
@@ -133,6 +142,25 @@ function transactionAmounts(data: {
     data.vatMinor,
     data.roundingMinor,
   );
+}
+
+/** The fields a person types for a bank transaction, without the action. */
+function manualBankInput(data: {
+  date: string;
+  amountMinor: number;
+  counterparty: string;
+  reference: string;
+  message: string;
+  note: string;
+}) {
+  return {
+    date: data.date,
+    amountMinor: data.amountMinor,
+    counterparty: data.counterparty,
+    reference: data.reference,
+    message: data.message,
+    note: data.note,
+  };
 }
 
 export async function POST(request: Request) {
@@ -259,8 +287,16 @@ export async function POST(request: Request) {
         id = await markInvoicePaid(db, actor, parsed.data);
         break;
       case "createTransaction": {
-        const { receiptId, requestId, incomingEmailId, assetId, assetLink } =
-          parsed.data;
+        const {
+          receiptId,
+          requestId,
+          incomingEmailId,
+          assetId,
+          assetLink,
+          bankTransactionId,
+        } = parsed.data;
+        if (bankTransactionId)
+          await linkableBankTransaction(db, actor, bankTransactionId);
         if (
           [receiptId, requestId, incomingEmailId, assetId].filter(Boolean)
             .length > 1 ||
@@ -341,6 +377,23 @@ export async function POST(request: Request) {
             type: "transaction",
             id,
           });
+        if (bankTransactionId) {
+          // The record is saved either way; say if the link did not take.
+          const bankLinkError = await linkNewTransactionToBank(
+            db,
+            actor,
+            bankTransactionId,
+            id,
+          ).then(
+            () => undefined,
+            (error: unknown) =>
+              error instanceof FinanceError
+                ? error.code
+                : "financeOperationFailed",
+          );
+          if (bankLinkError)
+            return NextResponse.json({ ok: true, id, bankLinkError });
+        }
         break;
       }
       case "updateTransaction":
@@ -377,6 +430,29 @@ export async function POST(request: Request) {
         break;
       case "updateVatSettlement":
         id = await updateVatSettlement(db, actor, parsed.data);
+        break;
+      case "createBankTransaction":
+        id = await createBankTransaction(
+          db,
+          actor,
+          manualBankInput(parsed.data),
+        );
+        break;
+      case "updateBankTransaction":
+        await updateBankTransaction(db, actor, {
+          bankTransactionId: parsed.data.bankTransactionId,
+          ...manualBankInput(parsed.data),
+        });
+        id = parsed.data.bankTransactionId;
+        break;
+      case "deleteBankTransaction":
+        await deleteBankTransaction(db, storage, actor, parsed.data);
+        break;
+      case "setBankTransactionIgnored":
+        await setBankTransactionIgnored(db, actor, parsed.data);
+        break;
+      case "setBankTransactionLinks":
+        await setBankTransactionLinks(db, actor, parsed.data);
         break;
       case "reverseVatSettlement":
         await reverseVatSettlement(db, actor, parsed.data);

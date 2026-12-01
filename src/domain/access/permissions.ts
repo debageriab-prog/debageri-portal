@@ -34,6 +34,11 @@ export const PERMISSION_KEYS = [
   "finance.vat.add",
   "finance.vat.edit",
   "finance.vat.delete",
+  "finance.bank.view",
+  "finance.bank.add",
+  "finance.bank.edit",
+  "finance.bank.delete",
+  "finance.bank.import",
   "finance.salary.view",
   "finance.salary.edit",
   "finance.salary.book",
@@ -159,6 +164,15 @@ export const PERMISSION_TREE: PermissionGroup[] = [
           { key: "finance.vat.add" },
           { key: "finance.vat.edit" },
           { key: "finance.vat.delete" },
+        ],
+      },
+      {
+        key: "finance.bank.view",
+        children: [
+          { key: "finance.bank.add" },
+          { key: "finance.bank.edit" },
+          { key: "finance.bank.delete" },
+          { key: "finance.bank.import" },
         ],
       },
       {
@@ -376,6 +390,7 @@ type Holder = {
 /** Finance pages that only hold records belonging to no employee. */
 const COMPANY_FINANCE_KEYS: readonly PermissionKey[] = [
   "finance.vat.view",
+  "finance.bank.view",
   "finance.incomingEmails.view",
   "finance.categories.view",
   "finance.customers.view",
@@ -395,6 +410,7 @@ const ORGANIZATION_FINANCE_PAGES: Array<[PermissionKey, string]> = [
   ["finance.invoices.view", "/finance?section=invoices"],
   ["finance.vat.view", "/finance/vat-settlements"],
   ["finance.salary.view", "/finance/salaries"],
+  ["finance.bank.view", "/finance/bank-transactions"],
   ["finance.incomingEmails.view", "/finance/incoming-emails"],
   ["finance.categories.view", "/finance?section=categories"],
   ["finance.customers.view", "/finance?section=customers"],
@@ -427,6 +443,11 @@ export const FINANCE_ENTITY_PERMISSIONS = {
     view: "finance.vat.view",
     add: "finance.vat.add",
     edit: "finance.vat.edit",
+  },
+  bankTransaction: {
+    view: "finance.bank.view",
+    add: "finance.bank.add",
+    edit: "finance.bank.edit",
   },
 } as const satisfies Record<
   string,
@@ -525,6 +546,11 @@ const accountantPermissions: PermissionKey[] = [
   "finance.vat.add",
   "finance.vat.edit",
   "finance.vat.delete",
+  "finance.bank.view",
+  "finance.bank.add",
+  "finance.bank.edit",
+  "finance.bank.delete",
+  "finance.bank.import",
   "finance.salary.view",
   "finance.salary.edit",
   "finance.salary.book",

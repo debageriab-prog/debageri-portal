@@ -23,7 +23,7 @@ function splitRecords(source: string) {
   return records;
 }
 
-function parseLine(line: string) {
+function parseLine(line: string, delimiter: string) {
   const values: string[] = [];
   let value = "";
   let quoted = false;
@@ -34,7 +34,7 @@ function parseLine(line: string) {
         value += '"';
         index += 1;
       } else quoted = !quoted;
-    } else if (character === "," && !quoted) {
+    } else if (character === delimiter && !quoted) {
       values.push(value.trim());
       value = "";
     } else value += character;
@@ -44,15 +44,20 @@ function parseLine(line: string) {
   return values;
 }
 
-export function parseFinanceCsv(source: string): CsvRow[] {
+export function parseFinanceCsv(
+  source: string,
+  { delimiter = "," }: { delimiter?: "," | ";" } = {},
+): CsvRow[] {
   const lines = splitRecords(source.replace(/^\uFEFF/, ""));
   if (lines.length < 2)
     throw new Error("CSV must contain a header and at least one row");
-  const headers = parseLine(lines[0]!).map((header) => header.toLowerCase());
+  const headers = parseLine(lines[0]!, delimiter).map((header) =>
+    header.toLowerCase(),
+  );
   if (new Set(headers).size !== headers.length)
     throw new Error("CSV headers must be unique");
   return lines.slice(1).map((line) => {
-    const values = parseLine(line);
+    const values = parseLine(line, delimiter);
     if (values.length !== headers.length)
       throw new Error("CSV row has the wrong number of fields");
     return Object.fromEntries(

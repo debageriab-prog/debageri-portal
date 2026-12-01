@@ -17,8 +17,15 @@ import {
   type ExpenseReceipt,
   type ExpenseRequest,
   type TransactionAsset,
+  type TransactionBankSource,
   TransactionForm,
 } from "../../FinanceForms";
+import { linkableBankTransaction } from "@/server/services/bank-transaction-service";
+import {
+  bankMatchStatus,
+  bankTransactionText,
+} from "@/domain/finance/bank-csv";
+import { bankTransactionLinkedRecords } from "../../bank-transactions/data";
 import type { IncomingEmailSource } from "../../incoming-email-prefill";
 import { financeFormContext, financeUsers } from "../../form-data";
 import {
@@ -36,6 +43,7 @@ export default async function NewTransactionPage({
     incomingEmailId?: string;
     assetId?: string;
     assetLink?: string;
+    bankTransactionId?: string;
   }>;
 }) {
   const params = await searchParams;
@@ -132,15 +140,59 @@ export default async function NewTransactionPage({
     ).catch(() => undefined);
     if (!incomingEmail) redirect("/finance/incoming-emails");
   }
-  const returnHref = receipt
-    ? "/receipts"
-    : request
-      ? "/requests"
-      : asset
-        ? `/assets/${encodeURIComponent(asset.id)}`
-        : incomingEmail
-          ? "/finance/incoming-emails"
-          : safeTransactionReturnHref(params.returnTo);
+  let bankTransaction: TransactionBankSource | undefined;
+  if (
+    params.bankTransactionId &&
+    !receipt &&
+    !request &&
+    !asset &&
+    !incomingEmail
+  ) {
+    const bank = await linkableBankTransaction(
+      db,
+      actor,
+      params.bankTransactionId,
+    ).catch(() => null);
+    if (!bank) redirect("/finance/bank-transactions");
+    // Prefill what the records linked so far leave unexplained.
+    const { differenceMinor } = bankMatchStatus(
+      bank.amountMinor,
+      await bankTransactionLinkedRecords(db, bank),
+    );
+    bankTransaction = {
+      id: bank.id,
+      date: bank.date,
+      amountMinor:
+        differenceMinor !== 0 &&
+        Math.sign(differenceMinor) === Math.sign(bank.amountMinor)
+          ? differenceMinor
+          : bank.amountMinor,
+      text: bankTransactionText(bank),
+      files: (
+        await db
+          .collection("financeAttachments")
+          .where("organizationId", "==", actor.organizationId)
+          .where("entityType", "==", "bankTransaction")
+          .where("entityId", "==", bank.id)
+          .get()
+      ).docs.map((document) => ({
+        id: document.id,
+        name: String(document.data().name),
+        contentType: String(document.data().contentType),
+      })),
+    };
+  }
+  const returnHref = bankTransaction
+    ? `/finance/bank-transactions/${encodeURIComponent(bankTransaction.id)}/links`
+    : receipt
+      ? "/receipts"
+      : request
+        ? "/requests"
+        : asset
+          ? `/assets/${encodeURIComponent(asset.id)}`
+          : incomingEmail
+            ? "/finance/incoming-emails"
+            : safeTransactionReturnHref(params.returnTo);
   const snapshot = await db
     .collection("financeCategories")
     .where("organizationId", "==", actor.organizationId)
@@ -168,6 +220,7 @@ export default async function NewTransactionPage({
       asset={asset}
       canCreateAssets={can(actor, "assets.manage")}
       incomingEmail={incomingEmail}
+      bankTransaction={bankTransaction}
       accountingRecipients={await accountingRecipientsFor(
         actor,
         db,

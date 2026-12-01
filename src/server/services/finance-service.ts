@@ -106,9 +106,10 @@ async function transactionOwner(
 export async function financeRecordReached(
   db: Firestore,
   actor: PortalUser,
-  entityType: "transaction" | "invoice" | "vatSettlement",
+  entityType: "transaction" | "invoice" | "vatSettlement" | "bankTransaction",
   data: FirebaseFirestore.DocumentData,
 ) {
+  // VAT settlements and bank transactions belong to the company.
   const owner =
     entityType === "transaction"
       ? await transactionOwner((reference) => reference.get(), db, data)
@@ -1690,8 +1691,18 @@ export async function deleteFinancialTransaction(
   if (data.salarySlipId) throw new FinanceError("transactionSalaryLinked", 409);
   if (data.status === "reversal" || data.reversedByTransactionId)
     throw new FinanceError("transactionNotDeletable", 409);
+  // A deleted record no longer explains the bank movement it was linked to.
+  const banks = await db
+    .collection("bankTransactions")
+    .where("organizationId", "==", actor.organizationId)
+    .where("linkedTransactionIds", "array-contains", reference.id)
+    .get();
   const batch = db.batch();
   batch.delete(reference);
+  for (const bank of banks.docs)
+    batch.update(bank.ref, {
+      linkedTransactionIds: FieldValue.arrayRemove(reference.id),
+    });
   audit(
     db,
     batch,

@@ -16,7 +16,9 @@ const entityCollections = {
   transaction: "financialTransactions",
   invoice: "invoices",
   vatSettlement: "vatSettlements",
+  bankTransaction: "bankTransactions",
 } as const;
+type EntityType = keyof typeof entityCollections;
 const allowedTypes = new Set([
   "application/pdf",
   "message/rfc822",
@@ -56,22 +58,17 @@ async function context(entityType: string, entityId: string, write: boolean) {
     return {
       error: NextResponse.json({ error: "financeDisabled" }, { status: 409 }),
     };
-  const permissions =
-    FINANCE_ENTITY_PERMISSIONS[
-      entityType as "transaction" | "invoice" | "vatSettlement"
-    ];
+  const permissions = FINANCE_ENTITY_PERMISSIONS[entityType as EntityType];
   // Files can be added while creating a record, not only when editing one.
   // Staff only reach records of consultants in their employee groups.
   const manager =
     (write
-      ? can(actor, permissions.add) || can(actor, permissions.edit)
+      ? can(actor, permissions.add) ||
+        can(actor, permissions.edit) ||
+        // Files can be added to rows right after importing them.
+        (entityType === "bankTransaction" && can(actor, "finance.bank.import"))
       : can(actor, permissions.view)) &&
-    (await financeRecordReached(
-      db,
-      actor,
-      entityType as "transaction" | "invoice" | "vatSettlement",
-      data,
-    ));
+    (await financeRecordReached(db, actor, entityType as EntityType, data!));
   const consultantCanRead =
     !write &&
     data?.consultantId === actor.id &&

@@ -26,7 +26,9 @@ async function authorized(
         ? "vatSettlements"
         : entityType === "invoice"
           ? "invoices"
-          : null;
+          : entityType === "bankTransaction"
+            ? "bankTransactions"
+            : null;
   if (!collection)
     return {
       error: NextResponse.json({ error: "invalidInput" }, { status: 400 }),
@@ -49,7 +51,7 @@ async function authorized(
     };
   const permissions =
     FINANCE_ENTITY_PERMISSIONS[
-      entityType as "transaction" | "invoice" | "vatSettlement"
+      entityType as keyof typeof FINANCE_ENTITY_PERMISSIONS
     ];
   // Staff only reach records of consultants in their employee groups.
   const manager =
@@ -58,7 +60,7 @@ async function authorized(
     (await financeRecordReached(
       db,
       actor,
-      entityType as "transaction" | "invoice" | "vatSettlement",
+      entityType as keyof typeof FINANCE_ENTITY_PERMISSIONS,
       entityData!,
     ));
   const consultantCanRead =

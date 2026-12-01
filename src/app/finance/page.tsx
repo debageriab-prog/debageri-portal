@@ -3,6 +3,7 @@ import { invoiceSettingsFrom } from "@/domain/finance/invoice-settings";
 import { redirect } from "next/navigation";
 import {
   can,
+  canOpenFinancePage,
   financeHome,
   hasOrganizationFinance,
   type PermissionKey,
@@ -294,6 +295,32 @@ export default async function FinancePage({
         : invoice.consultantId === actor.id,
     )
     .sort((a, b) => b.issueDate.localeCompare(a.issueDate));
+  // Which bank movement pays each record; reconciliation only.
+  const bankByTransaction = new Map<
+    string,
+    { id: string; date: string; amountMinor: number }
+  >();
+  if (
+    manager &&
+    canOpenFinancePage(actor, "finance.bank.view") &&
+    can(actor, "finance.bank.edit")
+  ) {
+    const banks = await db
+      .collection("bankTransactions")
+      .where("organizationId", "==", actor.organizationId)
+      .get();
+    for (const bank of banks.docs) {
+      const data = bank.data();
+      for (const id of Array.isArray(data.linkedTransactionIds)
+        ? data.linkedTransactionIds
+        : [])
+        bankByTransaction.set(String(id), {
+          id: bank.id,
+          date: String(data.date),
+          amountMinor: Number(data.amountMinor ?? 0),
+        });
+    }
+  }
   const transactions: FinancePageData["transactions"] = (
     transactionsSnapshot?.docs ?? []
   )
@@ -341,6 +368,7 @@ export default async function FinancePage({
         reversedByTransactionId: data.reversedByTransactionId ?? null,
         createdAt: millis(data.createdAt),
         attachments: transactionAttachments.get(document.id) ?? [],
+        bankTransaction: bankByTransaction.get(document.id) ?? null,
       };
     })
     .filter((transaction) => manager || transaction.consultantId === actor.id)

@@ -25,7 +25,8 @@ import {
 } from "@/components/ui/DetailView";
 import type { AiExtractionPurpose, FinanceExtraction } from "@/domain/ai";
 
-export type FinanceEntityType = "transaction" | "vatSettlement" | "invoice";
+export type FinanceEntityType =
+  "transaction" | "vatSettlement" | "invoice" | "bankTransaction";
 type Attachment = {
   id: string;
   name: string;

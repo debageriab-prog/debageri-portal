@@ -1362,7 +1362,8 @@ th {
 }
 
 .document-icon-action svg,
-.receipt-expense-action svg {
+.receipt-expense-action svg,
+.bank-row-add svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -2110,6 +2111,117 @@ th.actions-heading {
 .status-reversed {
   background: var(--danger-bg);
   color: var(--danger);
+}
+.bank-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.bank-status-unmatched {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.bank-status-partial {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.bank-status-matched {
+  background: var(--success-bg);
+  color: var(--success);
+}
+.bank-status-skipped {
+  background: #eeeae7;
+  color: #6e625a;
+}
+.bank-amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+/* Many columns: a little less padding keeps the row actions in view. */
+.bank-table th,
+.bank-table td {
+  padding: 12px 9px;
+}
+.bank-table td:first-child,
+.bank-ledger-table td:first-child,
+.bank-import-table td:nth-child(2) {
+  white-space: nowrap;
+}
+.bank-import-table td:nth-child(3) {
+  min-width: 220px;
+}
+.bank-reference {
+  font-size: 12px;
+}
+.bank-import-skipped td,
+.bank-ledger-reversed td {
+  color: var(--muted);
+}
+/* Bank lists are long: a shaded header and banded rows make them easier to follow. */
+.bank-table thead th {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+.bank-table thead th:first-child {
+  border-top-left-radius: 10px;
+}
+.bank-table thead th:last-child {
+  border-top-right-radius: 10px;
+}
+.bank-table tbody tr:nth-child(even) td {
+  background: #f8f6f4;
+}
+.bank-edit-actions {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.bank-edit-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bank-import-actions {
+  margin-top: 22px;
+}
+.bank-row-files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.bank-row-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 110px;
+  font-size: 12px;
+}
+.bank-row-file > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bank-link-summary {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.bank-link-summary > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+.bank-link-summary + .card,
+.bank-link-summary + .card + .card {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 18px;
 }
 .vat-settlement-status {
   display: inline-flex;

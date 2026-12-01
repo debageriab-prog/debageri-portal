@@ -13,6 +13,8 @@ export type ActionIconType =
   | "pdf"
   | "paid"
   | "info"
+  | "link"
+  | "skip"
   | "more";
 
 export function ActionIcon({ type }: { type: ActionIconType }) {
@@ -35,6 +37,20 @@ export function ActionIcon({ type }: { type: ActionIconType }) {
       <svg className="action-icon-svg" aria-hidden="true" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="9" />
         <path d="M12 11v5M12 8v.01" />
+      </svg>
+    );
+  if (type === "link")
+    return (
+      <svg className="action-icon-svg" aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" />
+        <path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+      </svg>
+    );
+  if (type === "skip")
+    return (
+      <svg className="action-icon-svg" aria-hidden="true" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="m5.6 5.6 12.8 12.8" />
       </svg>
     );
   if (type === "paid")

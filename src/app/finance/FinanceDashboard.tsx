@@ -169,6 +169,8 @@ export interface FinancePageData {
     reversedByTransactionId: string | null;
     createdAt: number;
     attachments: Array<{ id: string; name: string; contentType: string }>;
+    /** The bank movement that pays it, for staff who see bank transactions. */
+    bankTransaction: { id: string; date: string; amountMinor: number } | null;
   }>;
   agreements: CompensationRecord[];
   vatSettlements: Array<{
@@ -3147,6 +3149,22 @@ export function FinanceDashboard({
             {manager && viewingTransaction.internalNote && (
               <DetailSection title={t("internalNote")}>
                 <p>{viewingTransaction.internalNote}</p>
+              </DetailSection>
+            )}
+            {viewingTransaction.bankTransaction && (
+              <DetailSection title={t("bankTransaction")}>
+                <p>
+                  <Link
+                    className="text-link"
+                    href={`/finance/bank-transactions/${encodeURIComponent(viewingTransaction.bankTransaction.id)}/links`}
+                  >
+                    {viewingTransaction.bankTransaction.date} ·{" "}
+                    {formatSek(
+                      viewingTransaction.bankTransaction.amountMinor,
+                      locale,
+                    )}
+                  </Link>
+                </p>
               </DetailSection>
             )}
             <AttachmentDownloads
