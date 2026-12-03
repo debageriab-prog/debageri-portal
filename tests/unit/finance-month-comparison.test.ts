@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   categoriesInMonths,
   compareMonths,
-  recurringDescription,
   type ComparableTransaction,
 } from "@/domain/finance/month-comparison";
 
@@ -26,18 +25,6 @@ function record(
     ...overrides,
   };
 }
-
-describe("recurringDescription", () => {
-  it("drops dates and month names", () => {
-    expect(recurringDescription("Lön 2026-09 Anna Svensson")).toBe(
-      "lön anna svensson",
-    );
-    expect(recurringDescription("Internet Telia, oktober")).toBe(
-      "internet telia",
-    );
-    expect(recurringDescription("Rent Sep 2026")).toBe("rent");
-  });
-});
 
 describe("compareMonths", () => {
   const transactions = [
@@ -126,62 +113,117 @@ describe("compareMonths", () => {
     ]);
   });
 
-  it("lists source expenses with no counterpart in the target month", () => {
+  it("shows each category and person whose expense total differs", () => {
     const result = compareMonths(transactions, "2026-09", "2026-10");
-    // Anna's salary matches by description, the rent by amount.
-    expect(
-      result.missingInTarget.map((item) => item.visibleDescription),
-    ).toEqual(["Lön 2026-09 Bo"]);
-    expect(result.missingInSource).toEqual([]);
-  });
-
-  it("lists target expenses with no counterpart in the source month", () => {
-    const result = compareMonths(transactions, "2026-10", "2026-09");
-    expect(result.missingInTarget).toEqual([]);
-    expect(
-      result.missingInSource.map((item) => item.visibleDescription),
-    ).toEqual(["Lön 2026-09 Bo"]);
-  });
-
-  it("reports the extra salaries when one month has more", () => {
-    const salaries = [
-      ...["anna", "bo"].map((employeeId) =>
-        record({
-          date: "2026-10-25",
-          categoryId: "salary",
-          employeeId,
-          visibleDescription: `Lön 2026-10 ${employeeId}`,
-        }),
-      ),
-      ...["anna", "bo", "cleo", "dan"].map((employeeId) =>
-        record({
-          date: "2026-09-25",
-          categoryId: "salary",
-          employeeId,
-          visibleDescription: `Lön 2026-09 ${employeeId}`,
-        }),
-      ),
-    ];
-    const result = compareMonths(salaries, "2026-10", "2026-09");
-    expect(result.missingInTarget).toEqual([]);
-    expect(result.missingInSource.map((item) => item.employeeId)).toEqual([
-      "cleo",
-      "dan",
+    // The rent is equal in both months, whatever its day or description.
+    expect(result.expenseDifferences).toEqual([
+      {
+        categoryId: "salary",
+        personId: "anna",
+        sourceMinor: 30_000_00,
+        targetMinor: 31_000_00,
+        sourceCount: 1,
+        targetCount: 1,
+      },
+      {
+        categoryId: "salary",
+        personId: "bo",
+        sourceMinor: 28_000_00,
+        targetMinor: 0,
+        sourceCount: 1,
+        targetCount: 0,
+      },
     ]);
   });
 
-  it("counts repeated expenses one for one", () => {
-    const repeated = [
-      record({ date: "2026-09-01", categoryId: "fuel", netMinor: 500_00 }),
-      record({ date: "2026-09-15", categoryId: "fuel", netMinor: 700_00 }),
-      record({ date: "2026-10-01", categoryId: "fuel", netMinor: 600_00 }),
+  it("matches a salary paid on another day with another description", () => {
+    const salaries = [
+      record({
+        date: "2026-11-03",
+        categoryId: "salary",
+        employeeId: "anna",
+        netMinor: 30_000_00,
+        visibleDescription: "Lön november",
+      }),
+      record({
+        date: "2026-10-27",
+        categoryId: "salary",
+        employeeId: "anna",
+        netMinor: 30_000_00,
+        visibleDescription: "Salary Anna",
+      }),
     ];
-    const result = compareMonths(repeated, "2026-09", "2026-10");
-    expect(result.missingInTarget).toHaveLength(1);
-    expect(result.missingInSource).toHaveLength(0);
+    expect(
+      compareMonths(salaries, "2026-11", "2026-10").expenseDifferences,
+    ).toEqual([]);
   });
 
-  it("leaves out reversed records and reversals when matching", () => {
+  it("compares the sum of several payments for one person", () => {
+    const insurance = [
+      ...[400_00, 400_00].map((netMinor) =>
+        record({
+          date: "2026-11-10",
+          categoryId: "insurance",
+          consultantId: "cleo",
+          netMinor,
+        }),
+      ),
+      ...[400_00, 400_00, 400_00].map((netMinor) =>
+        record({
+          date: "2026-10-10",
+          categoryId: "insurance",
+          consultantId: "cleo",
+          netMinor,
+        }),
+      ),
+      // Two payments that add up to the other month's one are equal.
+      ...[250_00, 250_00].map((netMinor) =>
+        record({
+          date: "2026-11-15",
+          categoryId: "insurance",
+          consultantId: "noah",
+          netMinor,
+        }),
+      ),
+      record({
+        date: "2026-10-15",
+        categoryId: "insurance",
+        consultantId: "noah",
+        netMinor: 500_00,
+      }),
+    ];
+    expect(
+      compareMonths(insurance, "2026-11", "2026-10").expenseDifferences,
+    ).toEqual([
+      {
+        categoryId: "insurance",
+        personId: "cleo",
+        sourceMinor: 800_00,
+        targetMinor: 1_200_00,
+        sourceCount: 2,
+        targetCount: 3,
+      },
+    ]);
+  });
+
+  it("keeps company expenses apart from each person's", () => {
+    const records = [
+      record({ date: "2026-11-01", categoryId: "phone", netMinor: 300_00 }),
+      record({
+        date: "2026-10-01",
+        categoryId: "phone",
+        consultantId: "cleo",
+        netMinor: 300_00,
+      }),
+    ];
+    expect(
+      compareMonths(records, "2026-11", "2026-10").expenseDifferences.map(
+        (row) => row.personId,
+      ),
+    ).toEqual([null, "cleo"]);
+  });
+
+  it("lets reversals cancel the records they reverse", () => {
     const reversed = [
       record({
         date: "2026-09-05",
@@ -197,7 +239,7 @@ describe("compareMonths", () => {
       }),
     ];
     const result = compareMonths(reversed, "2026-09", "2026-10");
-    expect(result.missingInTarget).toEqual([]);
+    expect(result.expenseDifferences).toEqual([]);
     expect(result.source.expenseMinor).toBe(0);
     expect(result.categories).toEqual([]);
   });
@@ -215,7 +257,7 @@ describe("compareMonths", () => {
       resultMinor: -5_000_00,
     });
     expect(result.categories.map((row) => row.categoryId)).toEqual(["rent"]);
-    expect(result.missingInTarget).toEqual([]);
+    expect(result.expenseDifferences).toEqual([]);
   });
 
   it("finds the categories used in either month", () => {

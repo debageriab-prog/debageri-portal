@@ -1323,6 +1323,9 @@ th {
   align-items: center;
   gap: 6px;
 }
+.finance-compare-count {
+  font-size: 12px;
+}
 .finance-compare-note {
   margin-top: 18px;
   font-size: 13px;

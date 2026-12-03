@@ -10,7 +10,6 @@ import {
 } from "@/domain/finance/month-comparison";
 import { isMonth, shiftMonth } from "@/lib/dates/month";
 import { CategoryMultiselect } from "./CategoryMultiselect";
-import { BankAmount } from "./bank-transactions/BankTransactionList";
 import {
   ExpenseMinusIcon,
   IncomePlusIcon,
@@ -91,39 +90,10 @@ export function MonthComparisonDialog({
     const item = categories.find((category) => category.id === id);
     return item ? item.name[locale === "sv-SE" ? "sv" : "en"] : "—";
   };
-  const personName = (item: ComparableTransaction) => {
-    const id = item.employeeId ?? item.consultantId;
-    if (!id) return t("companyOnly");
-    return people.find((person) => person.id === id)?.displayName ?? "—";
-  };
-  const missingTable = (items: ComparableTransaction[]) => (
-    <div className="table-wrap">
-      <table className="bank-table finance-compare-table">
-        <thead>
-          <tr>
-            <th>{t("date")}</th>
-            <th>{t("category")}</th>
-            <th>{t("consultant")}</th>
-            <th>{t("description")}</th>
-            <th className="numeric">{t("amount")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item) => (
-            <tr key={item.id}>
-              <td>{item.date}</td>
-              <td>{categoryName(item.categoryId)}</td>
-              <td>{personName(item)}</td>
-              <td>{item.visibleDescription || "—"}</td>
-              <td className="numeric">
-                <BankAmount amountMinor={-item.netMinor} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+  const personName = (personId: string | null) =>
+    personId
+      ? (people.find((person) => person.id === personId)?.displayName ?? "—")
+      : t("companyOnly");
   const monthLabel = (value: string) =>
     isMonth(value)
       ? new Intl.DateTimeFormat(locale, {
@@ -176,6 +146,17 @@ export function MonthComparisonDialog({
       validMonths,
     ],
   );
+
+  // In the category filter's order, then by person with company last.
+  const expenseDifferences = (comparison?.expenseDifferences ?? [])
+    .slice()
+    .sort(
+      (a, b) =>
+        availableCategories.findIndex((item) => item.id === a.categoryId) -
+          availableCategories.findIndex((item) => item.id === b.categoryId) ||
+        (a.personId === null ? 1 : 0) - (b.personId === null ? 1 : 0) ||
+        personName(a.personId).localeCompare(personName(b.personId), locale),
+    );
 
   const difference = (source: number, target: number) => {
     const change = target - source;
@@ -370,29 +351,56 @@ export function MonthComparisonDialog({
               </div>
             )}
 
-            {comparison.missingInSource.length === 0 &&
-            comparison.missingInTarget.length === 0 ? (
-              <>
-                <h3>{t("compareMissingExpenses")}</h3>
-                <p className="notice notice-success">
-                  {t("compareNothingMissing")}
-                </p>
-              </>
+            <h3>{t("compareExpenseDifferences")}</h3>
+            {expenseDifferences.length === 0 ? (
+              <p className="notice notice-success">
+                {t("compareNothingMissing")}
+              </p>
             ) : (
-              <>
-                <h3>{t("compareMissingIn").replace("{month}", sourceLabel)}</h3>
-                {comparison.missingInSource.length === 0 ? (
-                  <p className="muted">{t("compareNoneMissing")}</p>
-                ) : (
-                  missingTable(comparison.missingInSource)
-                )}
-                <h3>{t("compareMissingIn").replace("{month}", targetLabel)}</h3>
-                {comparison.missingInTarget.length === 0 ? (
-                  <p className="muted">{t("compareNoneMissing")}</p>
-                ) : (
-                  missingTable(comparison.missingInTarget)
-                )}
-              </>
+              <div className="table-wrap">
+                <table className="bank-table finance-compare-table">
+                  <thead>
+                    <tr>
+                      <th>{t("category")}</th>
+                      <th>{t("consultant")}</th>
+                      <th className="numeric">
+                        {t("compareTotalIn").replace("{month}", sourceLabel)}
+                      </th>
+                      <th className="numeric">
+                        {t("compareTotalIn").replace("{month}", targetLabel)}
+                      </th>
+                      <th className="numeric">{t("compareDifference")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {expenseDifferences.map((row) => (
+                      <tr key={`${row.categoryId}|${row.personId ?? ""}`}>
+                        <td>{categoryName(row.categoryId)}</td>
+                        <td>{personName(row.personId)}</td>
+                        <td className="numeric">
+                          {formatSek(row.sourceMinor, locale)}
+                          <div className="muted finance-compare-count">
+                            {t("compareRecordCount").replace(
+                              "{count}",
+                              String(row.sourceCount),
+                            )}
+                          </div>
+                        </td>
+                        <td className="numeric">
+                          {formatSek(row.targetMinor, locale)}
+                          <div className="muted finance-compare-count">
+                            {t("compareRecordCount").replace(
+                              "{count}",
+                              String(row.targetCount),
+                            )}
+                          </div>
+                        </td>
+                        {difference(row.sourceMinor, row.targetMinor)}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
             <p className="muted finance-compare-note">
               {t("compareAmountsNote")}
