@@ -1316,6 +1316,12 @@ th {
 }
 .finance-compare-result td {
   border-top: 2px solid var(--border);
+  font-weight: 700;
+}
+.finance-compare-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .finance-compare-note {
   margin-top: 18px;

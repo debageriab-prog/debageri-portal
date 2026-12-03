@@ -10,6 +10,11 @@ import {
 } from "@/domain/finance/month-comparison";
 import { isMonth, shiftMonth } from "@/lib/dates/month";
 import { CategoryMultiselect } from "./CategoryMultiselect";
+import { BankAmount } from "./bank-transactions/BankTransactionList";
+import {
+  ExpenseMinusIcon,
+  IncomePlusIcon,
+} from "@/components/ui/FileActionIcons";
 
 interface Category {
   id: string;
@@ -93,7 +98,7 @@ export function MonthComparisonDialog({
   };
   const missingTable = (items: ComparableTransaction[]) => (
     <div className="table-wrap">
-      <table className="finance-compare-table">
+      <table className="bank-table finance-compare-table">
         <thead>
           <tr>
             <th>{t("date")}</th>
@@ -110,7 +115,9 @@ export function MonthComparisonDialog({
               <td>{categoryName(item.categoryId)}</td>
               <td>{personName(item)}</td>
               <td>{item.visibleDescription || "—"}</td>
-              <td className="numeric">{formatSek(item.netMinor, locale)}</td>
+              <td className="numeric">
+                <BankAmount amountMinor={-item.netMinor} />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -251,7 +258,7 @@ export function MonthComparisonDialog({
           <>
             <h3>{t("compareTotals")}</h3>
             <div className="table-wrap">
-              <table className="finance-compare-table">
+              <table className="bank-table finance-compare-table">
                 <thead>
                   <tr>
                     <th />
@@ -321,7 +328,7 @@ export function MonthComparisonDialog({
               <p className="muted">{t("compareNoRecords")}</p>
             ) : (
               <div className="table-wrap">
-                <table className="finance-compare-table">
+                <table className="bank-table finance-compare-table">
                   <thead>
                     <tr>
                       <th>{t("category")}</th>
@@ -335,7 +342,20 @@ export function MonthComparisonDialog({
                     {comparison.categories.map((row) => (
                       <tr key={row.categoryId}>
                         <td>{categoryName(row.categoryId)}</td>
-                        <td>{t(row.direction)}</td>
+                        <td>
+                          <span className="finance-compare-type">
+                            <span
+                              className={`direction-icon direction-${row.direction}`}
+                            >
+                              {row.direction === "income" ? (
+                                <IncomePlusIcon />
+                              ) : (
+                                <ExpenseMinusIcon />
+                              )}
+                            </span>
+                            {t(row.direction)}
+                          </span>
+                        </td>
                         <td className="numeric">
                           {formatSek(row.sourceMinor, locale)}
                         </td>
