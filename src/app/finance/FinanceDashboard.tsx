@@ -89,6 +89,8 @@ export interface FinancePageData {
     role: string;
     compensationModel: CompensationModel | null;
   }>;
+  /** Names of the consultants and employees the transactions belong to. */
+  people: Array<{ id: string; displayName: string }>;
   customers: Array<{
     id: string;
     name: string;
@@ -3067,6 +3069,7 @@ export function FinanceDashboard({
           month={comparing.month}
           transactions={comparing.transactions}
           categories={data.categories}
+          people={data.people}
           onClose={() => setComparing(null)}
         />
       )}

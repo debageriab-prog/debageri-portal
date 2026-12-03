@@ -28,7 +28,9 @@ export interface MonthComparison {
   target: MonthTotals;
   categories: CategoryComparisonRow[];
   /** Source expenses with no counterpart in the target month. */
-  missingExpenses: ComparableTransaction[];
+  missingInTarget: ComparableTransaction[];
+  /** Target expenses with no counterpart in the source month. */
+  missingInSource: ComparableTransaction[];
 }
 
 const monthWords = new Set(
@@ -81,9 +83,10 @@ function person(transaction: ComparableTransaction) {
 }
 
 /**
- * Pairs each source expense with a target expense: first by category, person
+ * Pairs source and target expenses one for one: first by category, person
  * and recurring description, then by category, person and amount. What is
- * left over in the source has no counterpart in the target month.
+ * left over on either side has no counterpart in the other month, so two
+ * salaries against ten leave eight unmatched.
  */
 function unmatchedExpenses(
   source: ComparableTransaction[],
@@ -119,7 +122,7 @@ function unmatchedExpenses(
       return false;
     });
   }
-  return remainingSource;
+  return { missingInTarget: remainingSource, missingInSource: remainingTarget };
 }
 
 /**
@@ -169,7 +172,7 @@ export function compareMonths(
             Math.max(a.sourceMinor, a.targetMinor) ||
           a.categoryId.localeCompare(b.categoryId),
       ),
-    missingExpenses: unmatchedExpenses(source, target),
+    ...unmatchedExpenses(source, target),
   };
 }
 

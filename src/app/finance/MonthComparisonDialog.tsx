@@ -66,12 +66,14 @@ export function MonthComparisonDialog({
   month,
   transactions,
   categories,
+  people,
   onClose,
 }: {
   /** The month being viewed (`YYYY-MM`), the comparison's source; the target starts as the month before. */
   month: string;
   transactions: ComparableTransaction[];
   categories: Category[];
+  people: Array<{ id: string; displayName: string }>;
   onClose: () => void;
 }) {
   const { t, locale } = useLocale();
@@ -84,6 +86,37 @@ export function MonthComparisonDialog({
     const item = categories.find((category) => category.id === id);
     return item ? item.name[locale === "sv-SE" ? "sv" : "en"] : "—";
   };
+  const personName = (item: ComparableTransaction) => {
+    const id = item.employeeId ?? item.consultantId;
+    if (!id) return t("companyOnly");
+    return people.find((person) => person.id === id)?.displayName ?? "—";
+  };
+  const missingTable = (items: ComparableTransaction[]) => (
+    <div className="table-wrap">
+      <table className="finance-compare-table">
+        <thead>
+          <tr>
+            <th>{t("date")}</th>
+            <th>{t("category")}</th>
+            <th>{t("consultant")}</th>
+            <th>{t("description")}</th>
+            <th className="numeric">{t("amount")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => (
+            <tr key={item.id}>
+              <td>{item.date}</td>
+              <td>{categoryName(item.categoryId)}</td>
+              <td>{personName(item)}</td>
+              <td>{item.visibleDescription || "—"}</td>
+              <td className="numeric">{formatSek(item.netMinor, locale)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
   const monthLabel = (value: string) =>
     isMonth(value)
       ? new Intl.DateTimeFormat(locale, {
@@ -317,38 +350,29 @@ export function MonthComparisonDialog({
               </div>
             )}
 
-            <h3>
-              {t("compareMissingInTarget").replace("{month}", targetLabel)}
-            </h3>
-            {comparison.missingExpenses.length === 0 ? (
-              <p className="notice notice-success">
-                {t("compareNothingMissing")}
-              </p>
+            {comparison.missingInSource.length === 0 &&
+            comparison.missingInTarget.length === 0 ? (
+              <>
+                <h3>{t("compareMissingExpenses")}</h3>
+                <p className="notice notice-success">
+                  {t("compareNothingMissing")}
+                </p>
+              </>
             ) : (
-              <div className="table-wrap">
-                <table className="finance-compare-table">
-                  <thead>
-                    <tr>
-                      <th>{t("date")}</th>
-                      <th>{t("category")}</th>
-                      <th>{t("description")}</th>
-                      <th className="numeric">{t("amount")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {comparison.missingExpenses.map((item) => (
-                      <tr key={item.id}>
-                        <td>{item.date}</td>
-                        <td>{categoryName(item.categoryId)}</td>
-                        <td>{item.visibleDescription || "—"}</td>
-                        <td className="numeric">
-                          {formatSek(item.netMinor, locale)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <>
+                <h3>{t("compareMissingIn").replace("{month}", sourceLabel)}</h3>
+                {comparison.missingInSource.length === 0 ? (
+                  <p className="muted">{t("compareNoneMissing")}</p>
+                ) : (
+                  missingTable(comparison.missingInSource)
+                )}
+                <h3>{t("compareMissingIn").replace("{month}", targetLabel)}</h3>
+                {comparison.missingInTarget.length === 0 ? (
+                  <p className="muted">{t("compareNoneMissing")}</p>
+                ) : (
+                  missingTable(comparison.missingInTarget)
+                )}
+              </>
             )}
             <p className="muted finance-compare-note">
               {t("compareAmountsNote")}

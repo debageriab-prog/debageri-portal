@@ -130,8 +130,44 @@ describe("compareMonths", () => {
     const result = compareMonths(transactions, "2026-09", "2026-10");
     // Anna's salary matches by description, the rent by amount.
     expect(
-      result.missingExpenses.map((item) => item.visibleDescription),
+      result.missingInTarget.map((item) => item.visibleDescription),
     ).toEqual(["Lön 2026-09 Bo"]);
+    expect(result.missingInSource).toEqual([]);
+  });
+
+  it("lists target expenses with no counterpart in the source month", () => {
+    const result = compareMonths(transactions, "2026-10", "2026-09");
+    expect(result.missingInTarget).toEqual([]);
+    expect(
+      result.missingInSource.map((item) => item.visibleDescription),
+    ).toEqual(["Lön 2026-09 Bo"]);
+  });
+
+  it("reports the extra salaries when one month has more", () => {
+    const salaries = [
+      ...["anna", "bo"].map((employeeId) =>
+        record({
+          date: "2026-10-25",
+          categoryId: "salary",
+          employeeId,
+          visibleDescription: `Lön 2026-10 ${employeeId}`,
+        }),
+      ),
+      ...["anna", "bo", "cleo", "dan"].map((employeeId) =>
+        record({
+          date: "2026-09-25",
+          categoryId: "salary",
+          employeeId,
+          visibleDescription: `Lön 2026-09 ${employeeId}`,
+        }),
+      ),
+    ];
+    const result = compareMonths(salaries, "2026-10", "2026-09");
+    expect(result.missingInTarget).toEqual([]);
+    expect(result.missingInSource.map((item) => item.employeeId)).toEqual([
+      "cleo",
+      "dan",
+    ]);
   });
 
   it("counts repeated expenses one for one", () => {
@@ -140,9 +176,9 @@ describe("compareMonths", () => {
       record({ date: "2026-09-15", categoryId: "fuel", netMinor: 700_00 }),
       record({ date: "2026-10-01", categoryId: "fuel", netMinor: 600_00 }),
     ];
-    expect(
-      compareMonths(repeated, "2026-09", "2026-10").missingExpenses,
-    ).toHaveLength(1);
+    const result = compareMonths(repeated, "2026-09", "2026-10");
+    expect(result.missingInTarget).toHaveLength(1);
+    expect(result.missingInSource).toHaveLength(0);
   });
 
   it("leaves out reversed records and reversals when matching", () => {
@@ -161,7 +197,7 @@ describe("compareMonths", () => {
       }),
     ];
     const result = compareMonths(reversed, "2026-09", "2026-10");
-    expect(result.missingExpenses).toEqual([]);
+    expect(result.missingInTarget).toEqual([]);
     expect(result.source.expenseMinor).toBe(0);
     expect(result.categories).toEqual([]);
   });
@@ -179,7 +215,7 @@ describe("compareMonths", () => {
       resultMinor: -5_000_00,
     });
     expect(result.categories.map((row) => row.categoryId)).toEqual(["rent"]);
-    expect(result.missingExpenses).toEqual([]);
+    expect(result.missingInTarget).toEqual([]);
   });
 
   it("finds the categories used in either month", () => {

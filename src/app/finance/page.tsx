@@ -374,6 +374,21 @@ export default async function FinancePage({
     })
     .filter((transaction) => manager || transaction.consultantId === actor.id)
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+  const personIds = new Set(
+    transactions.flatMap((transaction) =>
+      [transaction.employeeId, transaction.consultantId].filter(
+        (id): id is string => Boolean(id),
+      ),
+    ),
+  );
+  const people: FinancePageData["people"] = manager
+    ? (usersSnapshot?.docs ?? [])
+        .filter((document) => personIds.has(document.id))
+        .map((document) => ({
+          id: document.id,
+          displayName: String(document.data().displayName),
+        }))
+    : [{ id: actor.id, displayName: actor.displayName }];
   const agreements: FinancePageData["agreements"] = (
     agreementsSnapshot?.docs ?? []
   )
@@ -439,6 +454,7 @@ export default async function FinancePage({
         financeEnabled: organizationSnapshot.data()?.financeEnabled === true,
         reachesCompany: companyReached,
         users,
+        people,
         customers,
         articles,
         paymentTermsDays: invoiceSettingsFrom(
