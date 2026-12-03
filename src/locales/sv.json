@@ -2602,5 +2602,21 @@
   "bankSkipTip": "Hoppa över rörelser som inte behöver någon intäkt eller kostnad, till exempel överföringar till ett sparkonto. Överhoppade rader kan återställas.",
   "bankFilesMissing": "Banktransaktionens filer kunde inte läggas till. Öppna dem från banktransaktionen och bifoga dem här.",
   "bankCreateIncomeButton": "Skapa intäkt",
-  "bankCreateExpenseButton": "Skapa kostnad"
+  "bankCreateExpenseButton": "Skapa kostnad",
+  "compareIncomeExpenseButton": "Jämför intäkter/kostnader",
+  "compareIncomeExpense": "Jämför intäkter och kostnader",
+  "compareIncomeExpenseIntro": "Jämför två månader sida vid sida för att hitta kostnader du kan ha glömt att registrera.",
+  "compareSourceMonth": "Källmånad",
+  "compareTargetMonth": "Målmånad",
+  "compareSwapMonths": "Byt plats på månaderna",
+  "compareCategories": "Kategorier",
+  "compareChooseMonths": "Välj båda månaderna att jämföra.",
+  "compareTotals": "Summor",
+  "compareDifference": "Skillnad",
+  "compareResult": "Resultat",
+  "compareByCategory": "Per kategori",
+  "compareNoRecords": "Inga poster i de valda kategorierna för dessa månader.",
+  "compareMissingInTarget": "Kostnader som saknas i {month}",
+  "compareNothingMissing": "Varje kostnad i källmånaden har en motsvarighet i målmånaden.",
+  "compareAmountsNote": "Beloppen är exklusive moms. En kostnad räknas som registrerad när målmånaden har en i samma kategori för samma person med liknande beskrivning eller samma belopp."
 }

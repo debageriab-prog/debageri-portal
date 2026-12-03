@@ -350,6 +350,7 @@ export default async function FinancePage({
         direction: data.direction as "income" | "expense",
         categoryId: String(data.categoryId),
         consultantId: data.consultantId ?? null,
+        employeeId: data.employeeId ?? null,
         invoiceId: data.invoiceId ?? null,
         invoiceConsultantId: invoiceConsultantIds.get(data.invoiceId) ?? null,
         funding: data.funding ?? null,

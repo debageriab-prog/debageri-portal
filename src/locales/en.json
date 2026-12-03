@@ -2602,5 +2602,21 @@
   "bankSkipTip": "Skip movements that need no income or expense, such as transfers to a savings account. Skipped rows can be restored.",
   "bankFilesMissing": "The bank transaction's files could not be added. Open them from the bank transaction and attach them here.",
   "bankCreateIncomeButton": "Create income",
-  "bankCreateExpenseButton": "Create expense"
+  "bankCreateExpenseButton": "Create expense",
+  "compareIncomeExpenseButton": "Compare income/expense",
+  "compareIncomeExpense": "Compare income and expense",
+  "compareIncomeExpenseIntro": "Compare two months side by side to spot expenses you may have forgotten to record.",
+  "compareSourceMonth": "Source month",
+  "compareTargetMonth": "Target month",
+  "compareSwapMonths": "Swap months",
+  "compareCategories": "Categories",
+  "compareChooseMonths": "Choose both months to compare.",
+  "compareTotals": "Totals",
+  "compareDifference": "Difference",
+  "compareResult": "Result",
+  "compareByCategory": "By category",
+  "compareNoRecords": "No records in the chosen categories for these months.",
+  "compareMissingInTarget": "Expenses missing in {month}",
+  "compareNothingMissing": "Every expense in the source month has a counterpart in the target month.",
+  "compareAmountsNote": "Amounts exclude VAT. An expense counts as present when the target month has one in the same category for the same person with a similar description or the same amount."
 }
