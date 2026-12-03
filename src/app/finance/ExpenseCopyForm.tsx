@@ -2,12 +2,13 @@
 
 import { DateInput } from "@/components/ui/DateInput";
 import Link from "next/link";
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale } from "@/components/localization/LocaleProvider";
 import { parseSek } from "@/domain/finance/calculations";
 import { appCheckFetch } from "@/lib/firebase/client";
 import { ActionIcon } from "@/components/ui/ActionIcon";
+import { CategoryMultiselect } from "./CategoryMultiselect";
 
 type ExpenseTemplate = {
   id: string;
@@ -74,38 +75,7 @@ export function ExpenseCopyForm({
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const categoryMultiselectRef = useRef<HTMLDetailsElement>(null);
   const activeCategories = categories.filter((category) => category.active);
-  const allCategoriesSelected =
-    activeCategories.length > 0 &&
-    selectedCategoryIds.length === activeCategories.length;
-
-  useEffect(() => {
-    function closeCategoryMenu(event: PointerEvent) {
-      const menu = categoryMultiselectRef.current;
-      if (
-        menu?.open &&
-        event.target instanceof Node &&
-        !menu.contains(event.target)
-      ) {
-        menu.open = false;
-      }
-    }
-
-    function closeCategoryMenuWithEscape(event: KeyboardEvent) {
-      if (event.key === "Escape" && categoryMultiselectRef.current?.open) {
-        categoryMultiselectRef.current.open = false;
-        categoryMultiselectRef.current.querySelector("summary")?.focus();
-      }
-    }
-
-    document.addEventListener("pointerdown", closeCategoryMenu);
-    document.addEventListener("keydown", closeCategoryMenuWithEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeCategoryMenu);
-      document.removeEventListener("keydown", closeCategoryMenuWithEscape);
-    };
-  }, []);
 
   function updateCategorySelection(categoryIds: string[]) {
     setSelectedCategoryIds(categoryIds);
@@ -293,55 +263,12 @@ export function ExpenseCopyForm({
               ))}
             </select>
           </label>
-          <div className="category-multiselect-field">
-            <span>{t("categoriesToCopy")}</span>
-            <details
-              ref={categoryMultiselectRef}
-              className="category-multiselect"
-            >
-              <summary className="field">
-                {allCategoriesSelected
-                  ? t("allCategories")
-                  : selectedCategoryIds.length === 0
-                    ? t("noCategoriesSelected")
-                    : `${selectedCategoryIds.length} ${t("categoriesSelected")}`}
-              </summary>
-              <div className="category-multiselect-options">
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={allCategoriesSelected}
-                    onChange={(event) =>
-                      updateCategorySelection(
-                        event.target.checked
-                          ? activeCategories.map((category) => category.id)
-                          : [],
-                      )
-                    }
-                  />
-                  {t("allCategories")}
-                </label>
-                {activeCategories.map((category) => (
-                  <label key={category.id}>
-                    <input
-                      type="checkbox"
-                      checked={selectedCategoryIds.includes(category.id)}
-                      onChange={(event) =>
-                        updateCategorySelection(
-                          event.target.checked
-                            ? [...selectedCategoryIds, category.id]
-                            : selectedCategoryIds.filter(
-                                (categoryId) => categoryId !== category.id,
-                              ),
-                        )
-                      }
-                    />
-                    {category.name[locale === "sv-SE" ? "sv" : "en"]}
-                  </label>
-                ))}
-              </div>
-            </details>
-          </div>
+          <CategoryMultiselect
+            label={t("categoriesToCopy")}
+            categories={activeCategories}
+            selectedIds={selectedCategoryIds}
+            onChange={updateCategorySelection}
+          />
           <div className="form-wide actions">
             <button
               className="button secondary"

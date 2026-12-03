@@ -1285,6 +1285,48 @@ th {
 .finance-history-modal {
   width: min(900px, 100%);
 }
+.finance-compare-modal {
+  width: min(920px, 100%);
+}
+.finance-compare-modal h3 {
+  margin: 26px 0 10px;
+  font-size: 18px;
+}
+.finance-compare-months {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+}
+.finance-compare-swap {
+  min-width: 44px;
+  font-size: 18px;
+}
+.finance-compare-months .category-multiselect-field {
+  flex: 1 1 200px;
+  max-width: 260px;
+}
+.finance-compare-table .numeric {
+  text-align: right;
+  white-space: nowrap;
+}
+.finance-compare-down {
+  color: var(--warning);
+  font-weight: 700;
+}
+.finance-compare-result td {
+  border-top: 2px solid var(--border);
+  font-weight: 700;
+}
+.finance-compare-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.finance-compare-note {
+  margin-top: 18px;
+  font-size: 13px;
+}
 
 .attachment-fieldset {
   min-width: 0;

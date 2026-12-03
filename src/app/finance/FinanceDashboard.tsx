@@ -20,7 +20,7 @@ import { InvoiceManagementTabs } from "./InvoiceManagementTabs";
 import { ArticleList } from "./ArticleList";
 import { CustomerDetails } from "./CustomerDetails";
 import { InvoiceDocumentActions } from "./InvoiceDocumentActions";
-import { shiftMonth } from "@/lib/dates/month";
+import { isMonth, shiftMonth } from "@/lib/dates/month";
 import { useLocale } from "@/components/localization/LocaleProvider";
 import {
   compensationModelLabels,
@@ -76,6 +76,7 @@ import {
   DetailTag,
 } from "@/components/ui/DetailView";
 import { TransactionImportExport } from "./TransactionImportExport";
+import { MonthComparisonDialog } from "./MonthComparisonDialog";
 
 export interface FinancePageData {
   financeEnabled: boolean;
@@ -88,6 +89,8 @@ export interface FinancePageData {
     role: string;
     compensationModel: CompensationModel | null;
   }>;
+  /** Names of the consultants and employees the transactions belong to. */
+  people: Array<{ id: string; displayName: string }>;
   customers: Array<{
     id: string;
     name: string;
@@ -151,6 +154,8 @@ export interface FinancePageData {
     direction: "income" | "expense";
     categoryId: string;
     consultantId: string | null;
+    /** The employee a salary record was paid to. */
+    employeeId: string | null;
     invoiceId: string | null;
     invoiceConsultantId: string | null;
     funding: "company" | "consultant" | null;
@@ -1440,6 +1445,10 @@ export function FinanceDashboard({
   const [payingInvoice, setPayingInvoice] = useState<
     FinancePageData["invoices"][number] | null
   >(null);
+  const [comparing, setComparing] = useState<{
+    month: string;
+    transactions: FinancePageData["transactions"];
+  } | null>(null);
   const categoryName = (id: string) => {
     const item = data.categories.find((category) => category.id === id);
     return item ? item.name[locale === "sv-SE" ? "sv" : "en"] : "—";
@@ -2726,6 +2735,21 @@ export function FinanceDashboard({
                   canImport={can(actor, "finance.ledger.import")}
                 />
               )}
+              {transactionPeriod === "month" &&
+                isMonth(transactionPeriodAnchor) && (
+                  <button
+                    className="button secondary"
+                    type="button"
+                    onClick={() =>
+                      setComparing({
+                        month: transactionPeriodAnchor,
+                        transactions: transactionScopeTransactions,
+                      })
+                    }
+                  >
+                    {t("compareIncomeExpenseButton")}
+                  </button>
+                )}
               {canAddLedger && (
                 <Link
                   className="button secondary"
@@ -3040,6 +3064,15 @@ export function FinanceDashboard({
         </section>
       )}
 
+      {comparing && (
+        <MonthComparisonDialog
+          month={comparing.month}
+          transactions={comparing.transactions}
+          categories={data.categories}
+          people={data.people}
+          onClose={() => setComparing(null)}
+        />
+      )}
       {viewingTransaction && (
         <div
           className="modal-backdrop"
