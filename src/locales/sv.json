@@ -2616,9 +2616,9 @@
   "compareResult": "Resultat",
   "compareByCategory": "Per kategori",
   "compareNoRecords": "Inga poster i de valda kategorierna för dessa månader.",
-  "compareNothingMissing": "Varje kostnad i den ena månaden har en motsvarighet i den andra.",
-  "compareAmountsNote": "Beloppen är exklusive moms. En kostnad räknas som registrerad när den andra månaden har en i samma kategori för samma person med liknande beskrivning eller samma belopp.",
-  "compareMissingIn": "Kostnader som saknas i {month}",
-  "compareMissingExpenses": "Saknade kostnader",
-  "compareNoneMissing": "Inga."
+  "compareNothingMissing": "Varje kategori har samma kostnad per person båda månaderna.",
+  "compareAmountsNote": "Beloppen är exklusive moms. Kostnaderna summeras per kategori och person för varje månad, oavsett dag eller beskrivning, och bara summor som skiljer sig visas.",
+  "compareExpenseDifferences": "Kostnader som skiljer sig",
+  "compareTotalIn": "Totalt {month}",
+  "compareRecordCount": "{count} poster"
 }

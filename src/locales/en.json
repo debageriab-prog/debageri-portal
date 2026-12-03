@@ -2616,9 +2616,9 @@
   "compareResult": "Result",
   "compareByCategory": "By category",
   "compareNoRecords": "No records in the chosen categories for these months.",
-  "compareNothingMissing": "Every expense in one month has a counterpart in the other.",
-  "compareAmountsNote": "Amounts exclude VAT. An expense counts as present when the other month has one in the same category for the same person with a similar description or the same amount.",
-  "compareMissingIn": "Expenses missing in {month}",
-  "compareMissingExpenses": "Missing expenses",
-  "compareNoneMissing": "None."
+  "compareNothingMissing": "Every category has the same expense total per person in both months.",
+  "compareAmountsNote": "Amounts exclude VAT. Expenses are summed per category and person for each month, whatever the day or description, and only differing totals are shown.",
+  "compareExpenseDifferences": "Expenses that differ",
+  "compareTotalIn": "Total {month}",
+  "compareRecordCount": "{count} records"
 }
