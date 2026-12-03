@@ -68,7 +68,7 @@ export function MonthComparisonDialog({
   categories,
   onClose,
 }: {
-  /** The month being viewed (`YYYY-MM`), the comparison's source. */
+  /** The month being viewed (`YYYY-MM`), the comparison's source; the target starts as the month before. */
   month: string;
   transactions: ComparableTransaction[];
   categories: Category[];
@@ -76,7 +76,7 @@ export function MonthComparisonDialog({
 }) {
   const { t, locale } = useLocale();
   const [sourceMonth, setSourceMonth] = useState(month);
-  const [targetMonth, setTargetMonth] = useState(shiftMonth(month, 1));
+  const [targetMonth, setTargetMonth] = useState(shiftMonth(month, -1));
   // Categories the user unticked; everything else is included.
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const validMonths = isMonth(sourceMonth) && isMonth(targetMonth);
