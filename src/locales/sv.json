@@ -2212,6 +2212,8 @@
   "permissionTip_assetsManage": "Lägga till och ändra tillgångar, lämna ut utrustning med en kvittens, sälja eller avveckla tillgångar. Att bokföra ett köp eller en försäljning i Ekonomi kräver även Ekonomi → Lägga till intäkter och utgifter.",
   "notificationTopic_assets": "Utrustningskvittenser",
   "notificationTopicHelp_assets": "Mottagaren får besked när utrustning lämnas ut; den som lämnade ut kvittensen får besked när den godkänns.",
+  "notificationTopic_autoReminders": "Automatiska påminnelser om saknade tidrapporter",
+  "notificationTopicHelp_autoReminders": "När rutan är avmarkerad skickas inga schemalagda påminnelser om saknade tidrapporter till personen. En chef eller administratör kan fortfarande skicka en från sidan Påminnelser.",
   "notificationTitle_assetHandoverIssued": "{personName} har lämnat ut utrustning till dig att kvittera: {assetNames}",
   "notificationTitle_assetHandoverAccepted": "{personName} har godkänt kvittensen för {assetNames}",
   "emailTemplate_assetHandoverIssued": "Utrustning att kvittera (till mottagaren)",

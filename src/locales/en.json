@@ -2212,6 +2212,8 @@
   "permissionTip_assetsManage": "Add and edit assets, hand out equipment with a receipt, sell or retire assets. Booking a purchase or sale in Finance also needs Finance → Add income and expenses.",
   "notificationTopic_assets": "Equipment receipts",
   "notificationTopicHelp_assets": "The recipient hears when equipment is handed to them; whoever issued the receipt hears when it is accepted.",
+  "notificationTopic_autoReminders": "Missing time report auto reminders",
+  "notificationTopicHelp_autoReminders": "When unchecked, the scheduled reminder about missing time reports is not sent to this person. A manager or admin can still send one from the Reminders page.",
   "notificationTitle_assetHandoverIssued": "{personName} handed you equipment to accept: {assetNames}",
   "notificationTitle_assetHandoverAccepted": "{personName} accepted the receipt for {assetNames}",
   "emailTemplate_assetHandoverIssued": "Equipment to accept (to the recipient)",

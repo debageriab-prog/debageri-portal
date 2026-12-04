@@ -15,7 +15,7 @@ import {
 } from "@/server/services/user-group-service";
 import { membershipIds } from "@/domain/access/groups";
 import {
-  emailPreferencesSchema,
+  adminEmailPreferencesSchema,
   employmentDatesValid,
   localeSchema,
 } from "@/server/validators/user-access";
@@ -42,7 +42,7 @@ const updateSchema = z
     accessProfileId: accessProfileIdSchema.nullable(),
     /** Left out by older clients, which keeps the saved groups. */
     groupIds: groupIdsSchema.optional(),
-    emailPreferences: emailPreferencesSchema.optional(),
+    emailPreferences: adminEmailPreferencesSchema.optional(),
     locale: localeSchema,
     vacation: vacationSettingsSchema.nullable().optional(),
     paysSalary: z.boolean().optional(),
