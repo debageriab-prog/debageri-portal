@@ -14,7 +14,7 @@ import {
   UserGroupError,
 } from "@/server/services/user-group-service";
 import {
-  emailPreferencesSchema,
+  adminEmailPreferencesSchema,
   localeSchema,
 } from "@/server/validators/user-access";
 import {
@@ -40,7 +40,7 @@ const inputSchema = z
     reportingStartDate: z.iso.date().nullable(),
     accessProfileId: accessProfileIdSchema.nullable(),
     groupIds: groupIdsSchema.default([]),
-    emailPreferences: emailPreferencesSchema.optional(),
+    emailPreferences: adminEmailPreferencesSchema.optional(),
     locale: localeSchema,
     vacation: vacationSettingsSchema.nullable().optional(),
     vacationOpening: vacationOpeningSchema.optional(),

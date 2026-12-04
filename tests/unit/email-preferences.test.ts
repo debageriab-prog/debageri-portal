@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   emailPreferencesFrom,
+  receivesAutoReminders,
   relevantEmailTopics,
 } from "@/domain/notifications";
-import { emailPreferencesSchema } from "@/server/validators/user-access";
+import {
+  adminEmailPreferencesSchema,
+  emailPreferencesSchema,
+} from "@/server/validators/user-access";
 import { rolePermissions } from "./role-permissions";
 
 describe("email preferences", () => {
@@ -14,8 +18,31 @@ describe("email preferences", () => {
       timesheets: true,
       requests: true,
       assets: true,
+      autoReminders: true,
     });
     expect(emailPreferencesFrom({ receipts: false }).receipts).toBe(false);
+  });
+
+  it("sends automatic reminders unless an admin turned them off", () => {
+    expect(receivesAutoReminders({})).toBe(true);
+    expect(
+      receivesAutoReminders({ emailPreferences: { receipts: false } }),
+    ).toBe(true);
+    expect(
+      receivesAutoReminders({ emailPreferences: { autoReminders: false } }),
+    ).toBe(false);
+  });
+
+  it("lets only an admin set the automatic reminder switch", () => {
+    const choices = { receipts: true, payslips: true, timesheets: true };
+    expect(
+      emailPreferencesSchema.parse({ ...choices, autoReminders: false }),
+    ).not.toHaveProperty("autoReminders");
+    expect(
+      adminEmailPreferencesSchema.parse({ ...choices, autoReminders: false })
+        .autoReminders,
+    ).toBe(false);
+    expect(adminEmailPreferencesSchema.parse(choices).autoReminders).toBe(true);
   });
 
   it("only offers the email types that can reach the person", () => {

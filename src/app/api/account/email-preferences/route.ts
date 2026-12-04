@@ -16,8 +16,14 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "invalidInput" }, { status: 400 });
   const { db } = getAdminServices();
   const batch = db.batch();
+  // Field by field, so the admin-only auto reminder switch is kept.
   batch.update(db.collection("users").doc(actor.id), {
-    emailPreferences: parsed.data,
+    ...Object.fromEntries(
+      Object.entries(parsed.data).map(([topic, value]) => [
+        `emailPreferences.${topic}`,
+        value,
+      ]),
+    ),
     updatedAt: FieldValue.serverTimestamp(),
   });
   batch.create(db.collection("auditLogs").doc(), {

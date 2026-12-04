@@ -15,7 +15,7 @@ import type { PortalUser } from "@/domain/types";
 import { useRouter } from "next/navigation";
 import {
   relevantEmailTopics,
-  type EmailPreferences,
+  type NotificationSettings,
 } from "@/domain/notifications";
 import { appCheckFetch, getFirebaseClient } from "@/lib/firebase/client";
 import { useLocale } from "@/components/localization/LocaleProvider";
@@ -36,9 +36,8 @@ export function AccountMenu({ user }: { user: PortalUser }) {
   const [success, setSuccess] = useState("");
   const [needsMfaCode, setNeedsMfaCode] = useState(false);
   const router = useRouter();
-  const [emailPreferences, setEmailPreferences] = useState<EmailPreferences>(
-    user.emailPreferences,
-  );
+  const [emailPreferences, setEmailPreferences] =
+    useState<NotificationSettings>(user.emailPreferences);
   const emailTopics = relevantEmailTopics(user);
 
   useEffect(() => {

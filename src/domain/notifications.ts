@@ -137,12 +137,46 @@ export function notificationSettingsFrom(value: unknown): NotificationSettings {
 }
 
 /**
- * A person's own choice per email type. Missing values mean "send". The
- * time-report reminder is not a notification topic and is always sent.
+ * A person's choice per email type. Missing values mean "send".
+ * `autoReminders` is set by an admin only: when off, the scheduled
+ * missing-time-report reminder skips the person, but a manager or admin can
+ * still send one by hand.
  */
-export type EmailPreferences = Record<NotificationTopic, boolean>;
-export const emailPreferencesFrom = (value: unknown): EmailPreferences =>
-  notificationSettingsFrom(value);
+export type EmailPreferences = Record<NotificationTopic, boolean> & {
+  autoReminders: boolean;
+};
+export type EmailPreferenceKey = keyof EmailPreferences;
+
+/** Every email preference an admin sets in the employee editor. */
+export const EMAIL_PREFERENCE_KEYS: EmailPreferenceKey[] = [
+  ...NOTIFICATION_TOPICS,
+  "autoReminders",
+];
+
+export const defaultEmailPreferences: EmailPreferences = {
+  receipts: true,
+  payslips: true,
+  timesheets: true,
+  requests: true,
+  assets: true,
+  autoReminders: true,
+};
+
+export function emailPreferencesFrom(value: unknown): EmailPreferences {
+  const stored =
+    value && typeof value === "object"
+      ? (value as Partial<Record<EmailPreferenceKey, unknown>>)
+      : {};
+  return {
+    ...notificationSettingsFrom(value),
+    autoReminders: stored.autoReminders !== false,
+  };
+}
+
+/** Whether the scheduled reminder may email this person. */
+export function receivesAutoReminders(user: Record<string, unknown>) {
+  return emailPreferencesFrom(user.emailPreferences).autoReminders;
+}
 
 /** Email types that can actually reach this person, for the settings UI. */
 export function relevantEmailTopics(user: {

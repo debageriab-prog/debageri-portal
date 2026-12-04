@@ -9,7 +9,8 @@ import { useLocale } from "@/components/localization/LocaleProvider";
 import { defaultLocale, type Locale } from "@/lib/localization/locale";
 import { audienceForRole } from "@/domain/access/permissions";
 import {
-  NOTIFICATION_TOPICS,
+  defaultEmailPreferences,
+  EMAIL_PREFERENCE_KEYS,
   type EmailPreferences,
 } from "@/domain/notifications";
 import {
@@ -138,13 +139,7 @@ export function EmployeeEditor({
   );
   const [groupIds, setGroupIds] = useState<string[]>(employee?.groupIds ?? []);
   const [emailPreferences, setEmailPreferences] = useState<EmailPreferences>(
-    employee?.emailPreferences ?? {
-      receipts: true,
-      payslips: true,
-      timesheets: true,
-      requests: true,
-      assets: true,
-    },
+    employee?.emailPreferences ?? defaultEmailPreferences,
   );
   const [language, setLanguage] = useState<Locale>(
     employee?.locale ?? defaultLocale,
@@ -806,7 +801,7 @@ export function EmployeeEditor({
           </p>
           <fieldset className="access-section">
             <legend>{t("emailNotificationSettings")}</legend>
-            {NOTIFICATION_TOPICS.map((topic) => (
+            {EMAIL_PREFERENCE_KEYS.map((topic) => (
               <label className="checkbox-row" key={topic}>
                 <input
                   type="checkbox"

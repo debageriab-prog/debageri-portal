@@ -25,4 +25,9 @@ export const emailPreferencesSchema = z.object({
   assets: z.boolean().default(true),
 });
 
+/** What an admin sets for someone, including the auto reminder switch. */
+export const adminEmailPreferencesSchema = emailPreferencesSchema.extend({
+  autoReminders: z.boolean().default(true),
+});
+
 export const localeSchema = z.enum(supportedLocales);

@@ -11,6 +11,7 @@ import {
   dueAutoReminders,
   normalizeAutoReminders,
 } from "@/domain/reminders/schedule";
+import { receivesAutoReminders } from "@/domain/notifications";
 import { stockholmDateTime } from "@/lib/dates/stockholm";
 import { getAdminServices } from "@/lib/firebase/admin";
 import { deliverReminder } from "@/server/services/reminder-service";
@@ -20,7 +21,8 @@ export const AUTO_REMINDER_SENDER = "system";
 /**
  * Sends the automatic reminders due at this moment. A consultant gets at most
  * one reminder a day, so repeated scheduler calls and consultants already
- * reminded today are skipped.
+ * reminded today are skipped, as are people an admin has opted out of
+ * automatic reminders.
  */
 export async function runAutoReminders(portalUrl: string, now = new Date()) {
   const { date, hour } = stockholmDateTime(now);
@@ -66,6 +68,7 @@ export async function runAutoReminders(portalUrl: string, now = new Date()) {
         user.reportingStartDate ?? user.employmentStartDate;
       if (
         !receivesReminders(user) ||
+        !receivesAutoReminders(user) ||
         !reportingStart ||
         !permissionsFor({
           role: String(user.role),
