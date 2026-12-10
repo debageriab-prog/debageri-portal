@@ -198,6 +198,53 @@ describe("editable email templates", () => {
     ).toBe(true);
   });
 
+  it("adds an HTML version with the details as a borderless table", () => {
+    const email = buildAccountingEmail(
+      "accountingTransaction",
+      "en-SE",
+      {
+        recipientName: "Byrån",
+        organizationName: "Debageri <AB>",
+        entity: "expense",
+        date: "2026-12-09",
+        details: "Type:      Expense\nNote:      Lunch & <b>talk</b>",
+        files: "Attached files: a.jpg\nSkipped: b.pdf",
+      },
+      null,
+      [
+        ["Type", "Expense"],
+        ["Internal note", "Lunch & <b>talk</b>"],
+      ],
+    );
+    expect(email.text).toContain("Type:      Expense");
+    if (!("html" in email)) throw new Error("expected html");
+    const html = email.html;
+    expect(html).toContain('<table role="presentation"');
+    expect(html).toContain("border:0");
+    expect(html).toContain(
+      '>Internal note</td><td style="padding:2px 0;vertical-align:top">Lunch &amp; &lt;b&gt;talk&lt;/b&gt;</td>',
+    );
+    expect(html).toContain("Debageri &lt;AB&gt;");
+    expect(html).toContain("Attached files: a.jpg<br>Skipped: b.pdf");
+    expect(html).not.toContain("{{");
+    expect(html).not.toContain("");
+    expect(html).not.toContain("Type:      Expense");
+  });
+
+  it("puts the table in place of details in a saved template", () => {
+    const email = buildAccountingEmail(
+      "accountingVatSettlement",
+      "sv-SE",
+      { period: "Q2", details: "Belopp: 1 kr" },
+      { subject: "Moms", body: "Hej\nSe nedan: {{details}} Tack" },
+      [["Belopp", "1 kr"]],
+    );
+    if (!("html" in email)) throw new Error("expected html");
+    expect(email.html).toMatch(
+      /<p[^>]*>Hej<br>Se nedan:<\/p><table[^>]*><tr><td[^>]*>Belopp<\/td><td[^>]*>1 kr<\/td><\/tr><\/table><p[^>]*>Tack<\/p>/,
+    );
+  });
+
   it("uses the admin's saved text and drops an empty comment line", () => {
     const stored = {
       receiptApproved: {
