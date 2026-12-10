@@ -252,6 +252,7 @@ async function entityDetails(
 type EmailContent = {
   kind: AccountingEmailKind;
   values: Record<string, string>;
+  rows: Array<[string, string]>;
   custom: ReturnType<typeof customEmailTemplate>;
 };
 
@@ -290,6 +291,7 @@ function emailContent(
         .join("\n"),
       files,
     },
+    rows: details.rows,
     custom: customEmailTemplate(storedTemplates, details.kind, locale),
   };
 }
@@ -392,6 +394,7 @@ export async function sendAccountingEmail(
         organizationName,
       },
       content.custom,
+      content.rows,
     );
   };
 

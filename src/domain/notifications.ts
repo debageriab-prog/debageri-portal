@@ -727,20 +727,82 @@ export function customEmailTemplate(
 /**
  * An accounting email in the sender's language, using an admin's saved
  * template when there is one. `details` and `files` keep their line breaks;
- * every other value is one line.
+ * every other value is one line. With `detailRows`, an HTML version is added
+ * too, where `{{details}}` becomes a borderless label/value table.
  */
 export function buildAccountingEmail(
   kind: AccountingEmailKind | CustomerEmailKind,
   locale: NotificationLocale,
   values: Record<string, string | undefined>,
   custom?: Partial<EmailTemplate> | null,
+  detailRows?: Array<[string, string]>,
 ) {
   const fallback = defaultEmailTemplates[locale][kind];
-  return {
+  const body = custom?.body || fallback.body;
+  const email = {
     subject: renderEmailTemplate(custom?.subject || fallback.subject, values),
-    text: renderEmailTemplate(custom?.body || fallback.body, values, [
-      "details",
-      "files",
-    ]),
+    text: renderEmailTemplate(body, values, ["details", "files"]),
   };
+  return detailRows
+    ? { ...email, html: accountingHtml(body, values, detailRows) }
+    : email;
+}
+
+/** Marks where the details table goes; private-use characters, stripped from values. */
+const DETAILS_MARKER = "details";
+
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function detailsTable(rows: Array<[string, string]>) {
+  const cells = rows
+    .map(
+      ([label, value]) =>
+        `<tr><td style="padding:2px 24px 2px 0;vertical-align:top;white-space:nowrap;color:#6b5a4a">${escapeHtml(
+          label.replace(/[\r\n]+/g, " "),
+        )}</td><td style="padding:2px 0;vertical-align:top">${escapeHtml(
+          value.replace(/[\r\n]+/g, " "),
+        )}</td></tr>`,
+    )
+    .join("");
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;border:0;margin:0 0 16px">${cells}</table>`;
+}
+
+/**
+ * The HTML version of an accounting email: the same template, with each
+ * paragraph as a `<p>` and `{{details}}` as a table. Template text and
+ * values are escaped.
+ */
+function accountingHtml(
+  body: string,
+  values: Record<string, string | undefined>,
+  rows: Array<[string, string]>,
+) {
+  const clean: Record<string, string | undefined> = {};
+  for (const [key, value] of Object.entries(values))
+    clean[key] = value?.replace(//g, "");
+  clean.details = `\n\n${DETAILS_MARKER}\n\n`;
+  const text = renderEmailTemplate(body.replace(//g, ""), clean, [
+    "details",
+    "files",
+  ]);
+  const table = detailsTable(rows);
+  const content = text
+    .split(/\n{2,}/)
+    .map((paragraph) =>
+      paragraph.trim() === DETAILS_MARKER
+        ? table
+        : `<p style="margin:0 0 16px">${escapeHtml(paragraph.trim())
+            .split(DETAILS_MARKER)
+            .join("")
+            .replace(/\n/g, "<br>")}</p>`,
+    )
+    .join("");
+  return `<!DOCTYPE html><html><body style="margin:0;padding:16px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#2b2118">${content}</body></html>`;
 }
